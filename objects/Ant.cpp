@@ -22,8 +22,8 @@ namespace {
     const double LEAVE_WALL_CHANCE = 0.03; // per touch, otherwise ants would walk along walls forever
     const double LEAVE_WALL_ANGLE = 90.;
 
-    const double MAX_DEPOSIT = 2.;         // pheromone left right after finding food
-    const double MIN_DEPOSIT = 1.;
+    const double MAX_DEPOSIT = 6.;         // pheromone left right after finding food
+    const double MIN_DEPOSIT = 4.;         // has to last until the ant gets home and others come back along the trail
     const double DEPOSIT_DECREASE = 0.02;  // per step
 
     const int LOOK_AHEAD_STEPS = 6;        // single steps zigzag, so the ant faces a point further on its path
