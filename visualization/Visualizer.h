@@ -4,7 +4,6 @@
 #include <SDL.h>
 #include <string>
 
-#include "Color.h"
 #include "../simulation/Simulation.h"
 
 // View: draws the current state of the simulation and never changes it
@@ -28,8 +27,8 @@ private:
 
     void drawPheromone(const Map&);
     void drawAnts(const std::vector<Ant>&);
-    void drawCells(const std::set<Position>&, const Color&);
-    void setColor(const Color&);
+    void drawCells(const std::set<Position>&, const SDL_Color&);
+    void setColor(const SDL_Color&);
 };
 
 

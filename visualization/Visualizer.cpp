@@ -1,14 +1,14 @@
 #include "Visualizer.h"
 
 namespace {
-    const Color BACKGROUND_COLOR(255, 255, 255);
-    const Color ANT_COLOR(0, 0, 0);
-    const Color FOOD_COLOR(0, 255, 0);
-    const Color HOME_COLOR(0, 0, 255);
+    const SDL_Color BACKGROUND_COLOR = {255, 255, 255, 255};
+    const SDL_Color ANT_COLOR = {0, 0, 0, 255};
+    const SDL_Color FOOD_COLOR = {0, 255, 0, 255};
+    const SDL_Color HOME_COLOR = {0, 0, 255, 255};
 
-    Color pheromoneColor(double pheromone) {
-        int fade = 255 - int(255.0 * pheromone / MAX_PHEROMONE);
-        return Color(255, fade, fade);
+    SDL_Color pheromoneColor(double pheromone) {
+        Uint8 fade = Uint8(255 - int(255.0 * pheromone / MAX_PHEROMONE));
+        return {255, fade, fade, 255};
     }
 }
 
@@ -63,13 +63,13 @@ void Visualizer::drawAnts(const std::vector<Ant>& ants) {
     }
 }
 
-void Visualizer::drawCells(const std::set<Position>& cells, const Color& color) {
+void Visualizer::drawCells(const std::set<Position>& cells, const SDL_Color& color) {
     setColor(color);
     for (const Position& position : cells) {
         SDL_RenderDrawPoint(renderer_, position.x, position.y);
     }
 }
 
-void Visualizer::setColor(const Color& color) {
-    SDL_SetRenderDrawColor(renderer_, color.getR(), color.getG(), color.getB(), 0xFF);
+void Visualizer::setColor(const SDL_Color& color) {
+    SDL_SetRenderDrawColor(renderer_, color.r, color.g, color.b, color.a);
 }
