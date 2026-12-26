@@ -1,4 +1,10 @@
 cmake_minimum_required(VERSION 3.21)
+
+# Has to be before project(), which chooses Debug for MSVC
+if (NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type")
+endif ()
+
 project(Ants_Simulation)
 
 set(CMAKE_CXX_STANDARD 14)
