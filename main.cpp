@@ -8,5 +8,5 @@ int main(int argc, char** argv) {
     srand(time(NULL));
 
     Application app{SimulationConfig()};
-    return app.Run();
+    return app.run();
 }

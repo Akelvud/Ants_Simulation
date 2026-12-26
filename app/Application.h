@@ -9,7 +9,7 @@ class Application {
 public:
     explicit Application(const SimulationConfig&);
 
-    int Run();
+    int run();
 private:
     Simulation simulation_;
     Visualizer visualizer_;

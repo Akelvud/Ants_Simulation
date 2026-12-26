@@ -15,18 +15,18 @@ public:
     Visualizer(const Visualizer&) = delete;
     Visualizer& operator=(const Visualizer&) = delete;
 
-    bool Init();
-    void Draw(const Simulation&);
+    bool init();
+    void draw(const Simulation&);
 private:
     int width_;
     int height_;
 
-    SDL_Window* win_ = NULL;
-    SDL_Renderer* ren_ = NULL;
+    SDL_Window* window_ = NULL;
+    SDL_Renderer* renderer_ = NULL;
 
     void drawPheromone(const Map&);
     void drawAnts(const std::vector<Ant>&);
-    void drawCells(const std::set<Cell>&, const Color&);
+    void drawCells(const std::set<Position>&, const Color&);
     void setColor(const Color&);
 };
 

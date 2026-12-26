@@ -8,18 +8,18 @@ Simulation::Simulation(const SimulationConfig& config)
     }
 }
 
-void Simulation::Update() {
+void Simulation::update() {
     map_.evaporatePheromone(pheromoneEvaporation_);
 
     for (Ant& ant : ants_) {
-        ant.Move();
+        ant.move();
     }
 }
 
-const Map& Simulation::GetMap() const {
+const Map& Simulation::getMap() const {
     return map_;
 }
 
-const std::vector<Ant>& Simulation::GetAnts() const {
+const std::vector<Ant>& Simulation::getAnts() const {
     return ants_;
 }

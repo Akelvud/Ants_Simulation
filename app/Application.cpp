@@ -3,8 +3,8 @@
 Application::Application(const SimulationConfig& config)
     : simulation_(config), visualizer_(config.width, config.height) {}
 
-int Application::Run() {
-    if (!visualizer_.Init()) {
+int Application::run() {
+    if (!visualizer_.init()) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Ants Simulation", SDL_GetError(), NULL);
         return 1;
     }
@@ -12,8 +12,8 @@ int Application::Run() {
     running_ = true;
     while (running_) {
         handleEvents();
-        simulation_.Update();
-        visualizer_.Draw(simulation_);
+        simulation_.update();
+        visualizer_.draw(simulation_);
     }
     return 0;
 }

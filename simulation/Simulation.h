@@ -22,10 +22,10 @@ public:
     Simulation(const Simulation&) = delete;
     Simulation& operator=(const Simulation&) = delete;
 
-    void Update();
+    void update();
 
-    const Map& GetMap() const;
-    const std::vector<Ant>& GetAnts() const;
+    const Map& getMap() const;
+    const std::vector<Ant>& getAnts() const;
 private:
     double pheromoneEvaporation_;
     Map map_;

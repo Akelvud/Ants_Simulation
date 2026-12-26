@@ -7,13 +7,13 @@ Color::Color() {
 }
 Color::Color(int r, int g, int b) : r_(r), g_(g), b_(b) {};
 
-int Color::GetR() const {return r_;}
-int Color::GetG() const {return g_;}
-int Color::GetB() const {return b_;}
+int Color::getR() const {return r_;}
+int Color::getG() const {return g_;}
+int Color::getB() const {return b_;}
 
 
 bool Color::operator!=(const Color & elem) {
-    return (GetR() != elem.GetR()) ||
-            (GetG() != elem.GetG()) ||
-            (GetB() != elem.GetB());
+    return (getR() != elem.getR()) ||
+            (getG() != elem.getG()) ||
+            (getB() != elem.getB());
 }

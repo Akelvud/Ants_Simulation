@@ -18,7 +18,7 @@ add_executable(Ants_Simulation WIN32
         app/Application.cpp app/Application.h
         simulation/Simulation.cpp simulation/Simulation.h
         map/Map.cpp map/Map.h
-        map/Point.cpp map/Point.h
+        map/MapCell.cpp map/MapCell.h
         objects/Ant.cpp objects/Ant.h
         visualization/Visualizer.cpp visualization/Visualizer.h
         visualization/Color.cpp visualization/Color.h)

@@ -15,57 +15,57 @@ namespace {
 Visualizer::Visualizer(int width, int height) : width_(width), height_(height) {}
 
 Visualizer::~Visualizer() {
-    if (ren_ != NULL) SDL_DestroyRenderer(ren_);
-    if (win_ != NULL) SDL_DestroyWindow(win_);
+    if (renderer_ != NULL) SDL_DestroyRenderer(renderer_);
+    if (window_ != NULL) SDL_DestroyWindow(window_);
     SDL_Quit();
 }
 
-bool Visualizer::Init() {
+bool Visualizer::init() {
     if (SDL_Init(SDL_INIT_VIDEO) != 0) return false;
 
-    win_ = SDL_CreateWindow("Ants Simulation", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width_, height_, SDL_WINDOW_SHOWN);
-    if (win_ == NULL) return false;
+    window_ = SDL_CreateWindow("Ants Simulation", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width_, height_, SDL_WINDOW_SHOWN);
+    if (window_ == NULL) return false;
 
-    ren_ = SDL_CreateRenderer(win_, -1, SDL_RENDERER_ACCELERATED);
-    return ren_ != NULL;
+    renderer_ = SDL_CreateRenderer(window_, -1, SDL_RENDERER_ACCELERATED);
+    return renderer_ != NULL;
 }
 
-void Visualizer::Draw(const Simulation& simulation) {
-    const Map& map = simulation.GetMap();
+void Visualizer::draw(const Simulation& simulation) {
+    const Map& map = simulation.getMap();
 
     setColor(BACKGROUND_COLOR);
-    SDL_RenderClear(ren_);
+    SDL_RenderClear(renderer_);
 
     // Later layers cover earlier ones
     drawPheromone(map);
-    drawAnts(simulation.GetAnts());
+    drawAnts(simulation.getAnts());
     drawCells(map.getFoodCells(), FOOD_COLOR);
     drawCells(map.getHomeCells(), HOME_COLOR);
 
-    SDL_RenderPresent(ren_);
+    SDL_RenderPresent(renderer_);
 }
 
 void Visualizer::drawPheromone(const Map& map) {
-    for (const Cell& cell : map.getPheromoneCells()) {
-        setColor(pheromoneColor(map.getPheromone(cell.first, cell.second)));
-        SDL_RenderDrawPoint(ren_, cell.first, cell.second);
+    for (const Position& position : map.getPheromoneCells()) {
+        setColor(pheromoneColor(map.getPheromone(position.first, position.second)));
+        SDL_RenderDrawPoint(renderer_, position.first, position.second);
     }
 }
 
 void Visualizer::drawAnts(const std::vector<Ant>& ants) {
     setColor(ANT_COLOR);
     for (const Ant& ant : ants) {
-        SDL_RenderDrawPoint(ren_, ant.GetX(), ant.GetY());
+        SDL_RenderDrawPoint(renderer_, ant.getX(), ant.getY());
     }
 }
 
-void Visualizer::drawCells(const std::set<Cell>& cells, const Color& color) {
+void Visualizer::drawCells(const std::set<Position>& cells, const Color& color) {
     setColor(color);
-    for (const Cell& cell : cells) {
-        SDL_RenderDrawPoint(ren_, cell.first, cell.second);
+    for (const Position& position : cells) {
+        SDL_RenderDrawPoint(renderer_, position.first, position.second);
     }
 }
 
 void Visualizer::setColor(const Color& color) {
-    SDL_SetRenderDrawColor(ren_, color.GetR(), color.GetG(), color.GetB(), 0xFF);
+    SDL_SetRenderDrawColor(renderer_, color.getR(), color.getG(), color.getB(), 0xFF);
 }

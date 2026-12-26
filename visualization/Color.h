@@ -11,9 +11,9 @@ public:
 
     bool operator!=(const Color&);
 
-    int GetR() const;
-    int GetG() const;
-    int GetB() const;
+    int getR() const;
+    int getG() const;
+    int getB() const;
 private:
     int r_;
     int g_;

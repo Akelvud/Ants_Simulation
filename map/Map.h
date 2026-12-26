@@ -3,16 +3,16 @@
 
 #include <iostream>
 #include <vector>
-#include "Point.h"
+#include "MapCell.h"
 #include <set>
 using namespace std;
 
-typedef pair<int, int> Cell;
+typedef pair<int, int> Position;
 
 class Map {
 public:
     Map(int, int);
-    pointType getPointType(int, int) const;
+    PointType getPointType(int, int) const;
     int getWidth() const;
     int getHeight() const;
 
@@ -21,18 +21,18 @@ public:
     void evaporatePheromone(double);
     double getPheromone(int, int) const;
 
-    const set<Cell>& getHomeCells() const;
-    const set<Cell>& getFoodCells() const;
-    const set<Cell>& getPheromoneCells() const;
+    const set<Position>& getHomeCells() const;
+    const set<Position>& getFoodCells() const;
+    const set<Position>& getPheromoneCells() const;
 private:
     int width_;
     int height_;
-    vector<vector<Point>> pointsMap_;
+    vector<vector<MapCell>> cells_;
 
     // Non-empty cells, so that nobody has to scan the whole map
-    set<Cell> homeCells_;
-    set<Cell> foodCells_;
-    set<Cell> pheromoneCells_;
+    set<Position> homeCells_;
+    set<Position> foodCells_;
+    set<Position> pheromoneCells_;
 };
 
 

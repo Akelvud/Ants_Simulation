@@ -2,7 +2,7 @@
 
 
 Map::Map(int width, int height) : width_(width), height_(height) {
-     pointsMap_ = vector<vector<Point>>(width_,vector<Point>(height_));
+     cells_ = vector<vector<MapCell>>(width_,vector<MapCell>(height_));
 
      int cx = width_ / 2;
      int cy = height_ / 2;
@@ -14,7 +14,7 @@ Map::Map(int width, int height) : width_(width), height_(height) {
              double dist;
              dist = sqrt(double((x - cx) * (x - cx) + (y - cy) * (y - cy)));
              if (dist <= 1) {
-                 pointsMap_[x][y].setType(pointType::HOME);
+                 cells_[x][y].setType(PointType::HOME);
              }
 
 
@@ -29,7 +29,7 @@ Map::Map(int width, int height) : width_(width), height_(height) {
                  double dist;
                  dist = sqrt(double((x - fx) * (x - fx) + (y - fy) * (y - fy)));
                  if (dist <= 10.) {
-                     pointsMap_[x][y].setType(pointType::FOOD);
+                     cells_[x][y].setType(PointType::FOOD);
                  }
 
              }
@@ -38,15 +38,15 @@ Map::Map(int width, int height) : width_(width), height_(height) {
 
      for (int x = 0; x < width_; x++) {
          for (int y = 0; y < height_; y++) {
-             if (pointsMap_[x][y].getType() == pointType::HOME) homeCells_.insert({x, y});
-             if (pointsMap_[x][y].getType() == pointType::FOOD) foodCells_.insert({x, y});
+             if (cells_[x][y].getType() == PointType::HOME) homeCells_.insert({x, y});
+             if (cells_[x][y].getType() == PointType::FOOD) foodCells_.insert({x, y});
          }
      }
 }
 
-pointType Map::getPointType(int x, int y) const {
-    if (x < 0 || y < 0 || x >= width_ || y >= height_) return pointType::EMPTY;
-    return pointsMap_[x][y].getType();
+PointType Map::getPointType(int x, int y) const {
+    if (x < 0 || y < 0 || x >= width_ || y >= height_) return PointType::EMPTY;
+    return cells_[x][y].getType();
 }
 
 int Map::getWidth() const {
@@ -58,22 +58,22 @@ int Map::getHeight() const {
 
 void Map::deleteFood(int x, int y) {
     if (x < 0 || y < 0 || x >= width_ || y >= height_) return;
-    if (pointsMap_[x][y].getType() == pointType::FOOD) {
-        pointsMap_[x][y].setType(pointType::EMPTY);
+    if (cells_[x][y].getType() == PointType::FOOD) {
+        cells_[x][y].setType(PointType::EMPTY);
         foodCells_.erase({x, y});
     }
 }
-void Map::addPheromone(int x, int y, double a) {
+void Map::addPheromone(int x, int y, double amount) {
     if (x < 0 || y < 0 || x >= width_ || y >= height_) return;
-    pointsMap_[x][y].changePheromone(a);
+    cells_[x][y].changePheromone(amount);
     pheromoneCells_.insert({x, y});
 }
 
-void Map::evaporatePheromone(double a) {
+void Map::evaporatePheromone(double amount) {
     for (auto it = pheromoneCells_.begin(); it != pheromoneCells_.end();) {
-        Point& point = pointsMap_[it->first][it->second];
-        point.changePheromone(-a);
-        if (point.getPheromone() == 0) {
+        MapCell& cell = cells_[it->first][it->second];
+        cell.changePheromone(-amount);
+        if (cell.getPheromone() == 0) {
             it = pheromoneCells_.erase(it);
         } else {
             ++it;
@@ -83,15 +83,15 @@ void Map::evaporatePheromone(double a) {
 
 double Map::getPheromone(int x, int y) const {
     if (x < 0 || y < 0 || x >= width_ || y >= height_) return 0;
-    return pointsMap_[x][y].getPheromone();
+    return cells_[x][y].getPheromone();
 }
 
-const set<Cell>& Map::getHomeCells() const {
+const set<Position>& Map::getHomeCells() const {
     return homeCells_;
 }
-const set<Cell>& Map::getFoodCells() const {
+const set<Position>& Map::getFoodCells() const {
     return foodCells_;
 }
-const set<Cell>& Map::getPheromoneCells() const {
+const set<Position>& Map::getPheromoneCells() const {
     return pheromoneCells_;
 }

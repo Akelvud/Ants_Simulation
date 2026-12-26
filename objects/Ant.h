@@ -12,28 +12,28 @@ class Ant {
 public:
     Ant();
     Ant(int, int, Map*);
-    int GetX() const;
-    int GetY() const;
+    int getX() const;
+    int getY() const;
 
-    void Move();
+    void move();
 
 private:
     Map* map_;
     double x_;
     double y_;
-    double dAngle_ = 0;
-    bool search_ = 1;
-    bool out_ = 0;
-    bool fHome_ = 0;
-    bool fSl = 0;
-    double fer_ = 1.;
-    double minFer_ = 1.;
-    double maxFer_ = 2.;
-    double sFer_ = 0.02;
-    vector<pair<double, double> > way_;
+    double direction_ = 0;
+    bool searching_ = 1;
+    bool leftHome_ = 0;
+    bool homeVisible_ = 0;
+    bool followingTrail_ = 0;
+    double pheromoneAmount_ = 1.;
+    double minPheromone_ = 1.;
+    double maxPheromone_ = 2.;
+    double pheromoneStep_ = 0.02;
+    vector<pair<double, double> > path_;
 
-    void genAngle();
-    void changeAngle();
+    void chooseDirection();
+    void adjustDirection();
 };
 
 
