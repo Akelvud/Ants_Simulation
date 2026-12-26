@@ -17,6 +17,7 @@ public:
     Simulation& operator=(const Simulation&) = delete;
 
     void update();
+    void spawnAnts(int count); // new ants come out of the home
 
     // Draws a line with a round brush: FOOD and WALL add, EMPTY erases
     void paint(const Position& from, const Position& to, CellType type);

@@ -15,6 +15,7 @@ struct Settings {
     int width = 900;
     int height = 600;
     int antCount = 100;
+    int spawnedAntCount = 10; // added to the colony with one key press
     int homeRadius = 1;
     int foodRadius = 10;
     int foodSourceCount = 10;

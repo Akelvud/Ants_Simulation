@@ -78,6 +78,9 @@ void Application::handleKey(SDL_Scancode key) {
         case SDL_SCANCODE_KP_MINUS:
             clock_.slowDown();
             break;
+        case SDL_SCANCODE_A:
+            simulation_.spawnAnts(settings_.spawnedAntCount);
+            return;
         case SDL_SCANCODE_C:
             // The seed can be pasted into the start menu to repeat this run
             if (SDL_GetModState() & KMOD_CTRL) SDL_SetClipboardText(std::to_string(settings_.seed).c_str());

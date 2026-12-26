@@ -13,9 +13,7 @@ namespace {
 
 Simulation::Simulation(const Settings* settings) : settings_(settings), map_(settings) {
     ants_.reserve(settings_->antCount);
-    for (int i = 0; i < settings_->antCount; i++) {
-        ants_.push_back(Ant(settings_->width / 2, settings_->height / 2, &map_, settings_));
-    }
+    spawnAnts(settings_->antCount);
 }
 
 void Simulation::update() {
@@ -24,6 +22,12 @@ void Simulation::update() {
 
     for (Ant& ant : ants_) {
         ant.move();
+    }
+}
+
+void Simulation::spawnAnts(int count) {
+    for (int i = 0; i < count; i++) {
+        ants_.push_back(Ant(settings_->width / 2, settings_->height / 2, &map_, settings_));
     }
 }
 
