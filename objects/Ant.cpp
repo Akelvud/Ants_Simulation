@@ -14,6 +14,7 @@ namespace {
     const double INITIAL_IMPULSE = 2.;     // weight of the random direction when leaving home
 
     const double WANDER_ANGLE = 30.;       // random deviation of every step
+    const double SEARCH_TURN_ANGLE = 10.;  // random change of the course when there is nothing to follow
     const double TRAIL_NOISE_ANGLE = 10.;  // random deviation when following a trail
     const double LOST_TRAIL_ANGLE = 45.;   // random turn after losing a trail
 
@@ -278,6 +279,7 @@ void Ant::adjustDirection() {
             direction_ += LOST_TRAIL_ANGLE * randomSignedFraction();
             followingTrail_ = false;
         }
+        direction_ += SEARCH_TURN_ANGLE * randomSignedFraction();
         return;
     }
 
