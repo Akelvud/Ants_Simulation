@@ -38,3 +38,7 @@ int SimulationClock::advance(double seconds) {
     pendingTicks_ -= ticks;
     return ticks;
 }
+
+double SimulationClock::toSpeed(int ticks, double seconds) {
+    return ticks / (seconds * TICKS_PER_SECOND);
+}

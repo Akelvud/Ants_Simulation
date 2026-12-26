@@ -1,10 +1,13 @@
 #include "Application.h"
 
+#include <iomanip>
 #include <sstream>
 
 namespace {
     // If the computer is too slow for the chosen speed, the simulation slows down but the window stays responsive
     const double MAX_UPDATE_TIME = 0.03; // seconds per frame
+
+    const double SPEED_MEASURE_TIME = 1.; // seconds, the real speed in the title is updated this often
 
     double secondsSince(Uint64 start) {
         return double(SDL_GetPerformanceCounter() - start) / SDL_GetPerformanceFrequency();
@@ -27,6 +30,7 @@ int Application::run() {
         double elapsed = secondsSince(frameStart);
         frameStart = SDL_GetPerformanceCounter();
 
+        measureSpeed(elapsed); // the ticks of the previous frame took this time
         handleEvents();
         updateSimulation(elapsed);
         visualizer_.draw(simulation_);
@@ -70,6 +74,7 @@ void Application::handleKey(SDL_Scancode key) {
         default:
             return;
     }
+    restartMeasuring();
     updateTitle();
 }
 
@@ -86,13 +91,36 @@ void Application::updateSimulation(double elapsed) {
     Uint64 start = SDL_GetPerformanceCounter();
     for (int ticks = clock_.advance(elapsed); ticks > 0; ticks--) {
         simulation_.update();
+        measuredTicks_++;
         if (secondsSince(start) > MAX_UPDATE_TIME) break;
     }
+}
+
+void Application::measureSpeed(double elapsed) {
+    if (clock_.isPaused()) return;
+
+    measuredTime_ += elapsed;
+    if (measuredTime_ < SPEED_MEASURE_TIME) return;
+
+    double speed = SimulationClock::toSpeed(measuredTicks_, measuredTime_);
+    restartMeasuring();
+    realSpeed_ = speed;
+    updateTitle();
+}
+
+void Application::restartMeasuring() {
+    realSpeed_ = -1;
+    measuredTicks_ = 0;
+    measuredTime_ = 0;
 }
 
 void Application::updateTitle() {
     std::ostringstream title;
     title << "Ants Simulation - x" << clock_.getSpeed();
-    if (clock_.isPaused()) title << " (paused)";
+    if (clock_.isPaused()) {
+        title << " (paused)";
+    } else if (realSpeed_ >= 0) {
+        title << " (real x" << std::fixed << std::setprecision(2) << realSpeed_ << ")";
+    }
     visualizer_.setTitle(title.str());
 }

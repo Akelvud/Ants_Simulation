@@ -17,10 +17,17 @@ private:
     SimulationClock clock_;
     bool running_ = false;
 
+    // Real speed, lower than the chosen one if the computer is too slow
+    double realSpeed_ = -1; // -1 until measured
+    int measuredTicks_ = 0;
+    double measuredTime_ = 0; // seconds
+
     void handleEvents();
     void handleKey(SDL_Scancode);
     void paint(const Position&, const Position&, Uint32);
     void updateSimulation(double);
+    void measureSpeed(double);
+    void restartMeasuring();
     void updateTitle();
 };
 

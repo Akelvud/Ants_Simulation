@@ -13,6 +13,9 @@ public:
 
     // Takes seconds passed since the last call, returns how many ticks to run now
     int advance(double);
+
+    // Speed at which this many ticks take this many seconds
+    static double toSpeed(int ticks, double seconds);
 private:
     bool paused_ = false;
     int speedIndex_ = 2; // x1
