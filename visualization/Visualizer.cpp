@@ -51,8 +51,8 @@ void Visualizer::setTitle(const std::string& title) {
 
 void Visualizer::drawPheromone(const Map& map) {
     for (const Position& position : map.getPheromoneCells()) {
-        setColor(pheromoneColor(map.getPheromone(position.first, position.second)));
-        SDL_RenderDrawPoint(renderer_, position.first, position.second);
+        setColor(pheromoneColor(map.getPheromone(position.x, position.y)));
+        SDL_RenderDrawPoint(renderer_, position.x, position.y);
     }
 }
 
@@ -66,7 +66,7 @@ void Visualizer::drawAnts(const std::vector<Ant>& ants) {
 void Visualizer::drawCells(const std::set<Position>& cells, const Color& color) {
     setColor(color);
     for (const Position& position : cells) {
-        SDL_RenderDrawPoint(renderer_, position.first, position.second);
+        SDL_RenderDrawPoint(renderer_, position.x, position.y);
     }
 }
 

@@ -1,52 +1,63 @@
 #include "Map.h"
 
+#include <cstdlib>
 
-Map::Map(int width, int height) : width_(width), height_(height) {
-     cells_ = vector<vector<MapCell>>(width_,vector<MapCell>(height_));
-
-     int cx = width_ / 2;
-     int cy = height_ / 2;
-
-     int fx = rand() % width_;
-     int fy = rand() % height_;
-     for (int x = 0; x < width_; x++) {
-         for (int y = 0; y < height_; y++) {
-             double dist;
-             dist = sqrt(double((x - cx) * (x - cx) + (y - cy) * (y - cy)));
-             if (dist <= 1) {
-                 cells_[x][y].setType(PointType::HOME);
-             }
-
-
-         }
-     }
-
-     for (int i = 0; i < 10; i++) {
-         int fx = rand() % width_;
-         int fy = rand() % height_;
-         for (int x = 0; x < width_; x++) {
-             for (int y = 0; y < height_; y++) {
-                 double dist;
-                 dist = sqrt(double((x - fx) * (x - fx) + (y - fy) * (y - fy)));
-                 if (dist <= 10.) {
-                     cells_[x][y].setType(PointType::FOOD);
-                 }
-
-             }
-         }
-     }
-
-     for (int x = 0; x < width_; x++) {
-         for (int y = 0; y < height_; y++) {
-             if (cells_[x][y].getType() == PointType::HOME) homeCells_.insert({x, y});
-             if (cells_[x][y].getType() == PointType::FOOD) foodCells_.insert({x, y});
-         }
-     }
+namespace {
+    const int HOME_RADIUS = 1;
+    const int FOOD_RADIUS = 10;
+    const int FOOD_SOURCE_COUNT = 10;
 }
 
-PointType Map::getPointType(int x, int y) const {
-    if (x < 0 || y < 0 || x >= width_ || y >= height_) return PointType::EMPTY;
-    return cells_[x][y].getType();
+bool operator<(const Position& a, const Position& b) {
+    return a.x != b.x ? a.x < b.x : a.y < b.y;
+}
+
+Map::Map(int width, int height)
+    : width_(width), height_(height), cells_(width, std::vector<MapCell>(height)) {
+    placeHome();
+    placeFood();
+}
+
+void Map::placeHome() {
+    fillCircle(width_ / 2, height_ / 2, HOME_RADIUS, CellType::HOME);
+}
+
+void Map::placeFood() {
+    for (int i = 0; i < FOOD_SOURCE_COUNT; i++) {
+        int x = rand() % width_;
+        int y = rand() % height_;
+        fillCircle(x, y, FOOD_RADIUS, CellType::FOOD);
+    }
+}
+
+void Map::fillCircle(int centerX, int centerY, int radius, CellType type) {
+    for (int dx = -radius; dx <= radius; dx++) {
+        for (int dy = -radius; dy <= radius; dy++) {
+            if (dx * dx + dy * dy <= radius * radius) {
+                setCellType(centerX + dx, centerY + dy, type);
+            }
+        }
+    }
+}
+
+bool Map::isInside(int x, int y) const {
+    return x >= 0 && y >= 0 && x < width_ && y < height_;
+}
+
+// The only place that changes cell types, keeps the cell lists up to date
+void Map::setCellType(int x, int y, CellType type) {
+    if (!isInside(x, y)) return;
+
+    homeCells_.erase({x, y});
+    foodCells_.erase({x, y});
+
+    cells_[x][y].setType(type);
+    if (type == CellType::HOME) homeCells_.insert({x, y});
+    if (type == CellType::FOOD) foodCells_.insert({x, y});
+}
+
+CellType Map::getCellType(int x, int y) const {
+    return isInside(x, y) ? cells_[x][y].getType() : CellType::EMPTY;
 }
 
 int Map::getWidth() const {
@@ -57,21 +68,20 @@ int Map::getHeight() const {
 }
 
 void Map::deleteFood(int x, int y) {
-    if (x < 0 || y < 0 || x >= width_ || y >= height_) return;
-    if (cells_[x][y].getType() == PointType::FOOD) {
-        cells_[x][y].setType(PointType::EMPTY);
-        foodCells_.erase({x, y});
+    if (getCellType(x, y) == CellType::FOOD) {
+        setCellType(x, y, CellType::EMPTY);
     }
 }
+
 void Map::addPheromone(int x, int y, double amount) {
-    if (x < 0 || y < 0 || x >= width_ || y >= height_) return;
+    if (!isInside(x, y)) return;
     cells_[x][y].changePheromone(amount);
     pheromoneCells_.insert({x, y});
 }
 
 void Map::evaporatePheromone(double amount) {
     for (auto it = pheromoneCells_.begin(); it != pheromoneCells_.end();) {
-        MapCell& cell = cells_[it->first][it->second];
+        MapCell& cell = cells_[it->x][it->y];
         cell.changePheromone(-amount);
         if (cell.getPheromone() == 0) {
             it = pheromoneCells_.erase(it);
@@ -82,16 +92,15 @@ void Map::evaporatePheromone(double amount) {
 }
 
 double Map::getPheromone(int x, int y) const {
-    if (x < 0 || y < 0 || x >= width_ || y >= height_) return 0;
-    return cells_[x][y].getPheromone();
+    return isInside(x, y) ? cells_[x][y].getPheromone() : 0;
 }
 
-const set<Position>& Map::getHomeCells() const {
+const std::set<Position>& Map::getHomeCells() const {
     return homeCells_;
 }
-const set<Position>& Map::getFoodCells() const {
+const std::set<Position>& Map::getFoodCells() const {
     return foodCells_;
 }
-const set<Position>& Map::getPheromoneCells() const {
+const std::set<Position>& Map::getPheromoneCells() const {
     return pheromoneCells_;
 }

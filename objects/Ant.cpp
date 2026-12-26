@@ -72,10 +72,10 @@ void Ant::searchFood() {
     turnBackAtBorder();
     path_.push_back({x_, y_});
 
-    PointType cell = currentCell();
-    if (cell == PointType::FOOD) {
+    CellType cell = currentCell();
+    if (cell == CellType::FOOD) {
         pickUpFood();
-    } else if (cell == PointType::HOME) {
+    } else if (cell == CellType::HOME) {
         path_.clear();
         if (leftHome_) chooseDirection();
     } else {
@@ -89,7 +89,7 @@ void Ant::returnHome() {
     y_ = next.y;
     leavePheromone();
 
-    if (currentCell() == PointType::HOME) {
+    if (currentCell() == CellType::HOME) {
         enterHome();
     } else {
         leftHome_ = true;
@@ -107,7 +107,7 @@ void Ant::chooseDirection() {
 
 void Ant::adjustDirection() {
     Vector target;
-    if (!findNearest(PointType::FOOD, target)) {
+    if (!findNearest(CellType::FOOD, target)) {
         target = sumTrailAhead();
     }
 
@@ -160,7 +160,7 @@ void Ant::leavePheromone() {
 // Goes straight to the home if it is in sight, otherwise back along the walked path
 Vector Ant::nextStepHome() {
     Vector home;
-    if (findNearest(PointType::HOME, home)) {
+    if (findNearest(CellType::HOME, home)) {
         Vector step = toUnitVector(toAngle(home));
         return {x_ + step.x, y_ + step.y};
     }
@@ -170,15 +170,15 @@ Vector Ant::nextStepHome() {
     return previous;
 }
 
-PointType Ant::currentCell() const {
-    return map_->getPointType(getX(), getY());
+CellType Ant::currentCell() const {
+    return map_->getCellType(getX(), getY());
 }
 
 // Writes the offset from the ant to the nearest cell of the given type
-bool Ant::findNearest(PointType type, Vector& offset) const {
+bool Ant::findNearest(CellType type, Vector& offset) const {
     int nearest = -1; // squared distance
     forEachCellInSight([&](int x, int y, int dx, int dy) {
-        if (map_->getPointType(x, y) != type) return;
+        if (map_->getCellType(x, y) != type) return;
 
         int distance = dx * dx + dy * dy;
         if (nearest == -1 || distance < nearest) {
@@ -194,7 +194,7 @@ Vector Ant::sumAttraction() const {
     Vector sum = {0, 0};
     forEachCellInSight([&](int x, int y, int dx, int dy) {
         double attraction = map_->getPheromone(x, y);
-        if (map_->getPointType(x, y) == PointType::FOOD) attraction += FOOD_ATTRACTION;
+        if (map_->getCellType(x, y) == CellType::FOOD) attraction += FOOD_ATTRACTION;
         if (attraction == 0) return;
 
         double distance = sqrt(double(dx * dx + dy * dy));

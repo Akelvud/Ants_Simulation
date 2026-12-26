@@ -48,8 +48,8 @@ private:
     Vector nextStepHome();
 
     // What the ant sees around
-    PointType currentCell() const;
-    bool findNearest(PointType, Vector&) const;
+    CellType currentCell() const;
+    bool findNearest(CellType, Vector&) const;
     Vector sumAttraction() const;
     Vector sumTrailAhead() const;
 

@@ -2,12 +2,12 @@
 
 
 MapCell::MapCell() {
-    type_ = PointType::EMPTY;
+    type_ = CellType::EMPTY;
 }
-PointType MapCell::getType() const {
+CellType MapCell::getType() const {
     return type_;
 }
-void MapCell::setType(PointType type) {
+void MapCell::setType(CellType type) {
     type_ = type;
 }
 

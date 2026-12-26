@@ -2,20 +2,20 @@
 #define ANTS_SIMULATION_MAPCELL_H
 
 
-enum PointType{EMPTY = 0, HOME = 1, FOOD = 2};
+enum class CellType { EMPTY, HOME, FOOD };
 
 const double MAX_PHEROMONE = 10.;
 
 class MapCell {
 public:
     MapCell();
-    PointType getType() const;
-    void setType(PointType);
+    CellType getType() const;
+    void setType(CellType);
 
     void changePheromone(double);
     double getPheromone() const;
 private:
-    PointType type_;
+    CellType type_;
     double pheromone_ = 0;
 };
 
