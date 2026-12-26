@@ -30,6 +30,15 @@ add_executable(Ants_Simulation WIN32
         visualization/Visualizer.cpp visualization/Visualizer.h
         visualization/AntTexture.cpp visualization/AntTexture.h)
 
+# Ninja may miss header changes when MSVC messages are not in English, and stale object files crash the program.
+# So any changed header rebuilds everything.
+get_target_property(PROJECT_SOURCES ${PROJECT_NAME} SOURCES)
+set(PROJECT_HEADERS ${PROJECT_SOURCES})
+list(FILTER PROJECT_HEADERS INCLUDE REGEX "\\.h$")
+list(TRANSFORM PROJECT_HEADERS PREPEND "${PROJECT_SOURCE_DIR}/")
+list(FILTER PROJECT_SOURCES INCLUDE REGEX "\\.cpp$")
+set_source_files_properties(${PROJECT_SOURCES} PROPERTIES OBJECT_DEPENDS "${PROJECT_HEADERS}")
+
 target_link_libraries(${PROJECT_NAME} SDL2main SDL2)
 
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
