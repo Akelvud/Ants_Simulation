@@ -8,7 +8,7 @@
 namespace {
     const double PI = 3.14159265;
 
-    const int SIGHT_RADIUS = 20;
+    const int SIGHT_RADIUS = 30;
     const double TRAIL_SECTOR = 60.;       // the ant smells pheromone within this angle from its direction
     const double FOOD_ATTRACTION = 100.;
     const double INITIAL_IMPULSE = 2.;     // weight of the random direction when leaving home
@@ -296,7 +296,7 @@ Vector Ant::sumAttraction() const {
     return sum;
 }
 
-// Pull of the pheromone in front of the ant
+// Pull of the pheromone in front of the ant. Far cells pull more, so that ants cut corners and trails straighten.
 Vector Ant::sumTrailAhead(PheromoneType trail) const {
     double currentAngle = toAngle(toUnitVector(direction_)); // to the range of atan2
 
@@ -307,8 +307,9 @@ Vector Ant::sumTrailAhead(PheromoneType trail) const {
         if (angleBetween(currentAngle, toAngle({double(dx), double(dy)})) > TRAIL_SECTOR) return;
 
         double distance = sqrt(double(dx * dx + dy * dy));
-        sum.x += dx / distance * pheromone;
-        sum.y += dy / distance * pheromone;
+        double pull = pheromone * distance * distance;
+        sum.x += dx / distance * pull;
+        sum.y += dy / distance * pull;
     });
     return sum;
 }
