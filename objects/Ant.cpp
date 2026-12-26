@@ -128,7 +128,7 @@ void Ant::leaveWall() {
 }
 
 void Ant::searchFood() {
-    adjustDirection();
+    adjustDirection(CellType::FOOD, PheromoneType::FOOD);
 
     int previousX = getX();
     int previousY = getY();
@@ -147,14 +147,8 @@ void Ant::searchFood() {
     }
 }
 
-// Follows the smell of the home
 void Ant::returnHome() {
-    Vector target;
-    if (findNearest(CellType::HOME, target) || findHomeSmellAhead(target)) {
-        direction_ = toAngle(target) + TRAIL_NOISE_ANGLE * randomSignedFraction();
-    } else {
-        direction_ += SEARCH_TURN_ANGLE * randomSignedFraction();
-    }
+    adjustDirection(CellType::HOME, PheromoneType::HOME);
 
     int previousX = getX();
     int previousY = getY();
@@ -178,10 +172,11 @@ void Ant::chooseDirection() {
                           INITIAL_IMPULSE * impulse.y + attraction.y});
 }
 
-void Ant::adjustDirection() {
+// Goes to the nearest goal in sight or follows the trail that leads to it
+void Ant::adjustDirection(CellType goal, PheromoneType trail) {
     Vector target;
-    if (!findNearest(CellType::FOOD, target)) {
-        target = sumTrailAhead();
+    if (!findNearest(goal, target)) {
+        target = sumTrailAhead(trail);
     }
 
     if (target.x == 0 && target.y == 0) {
@@ -236,6 +231,7 @@ void Ant::stepForward() {
 void Ant::pickUpFood() {
     map_->deleteFood(getX(), getY());
     state_ = State::RETURNING;
+    followingTrail_ = false;
     direction_ += 180.;
 }
 
@@ -300,12 +296,12 @@ Vector Ant::sumAttraction() const {
 }
 
 // Pull of the pheromone in front of the ant
-Vector Ant::sumTrailAhead() const {
+Vector Ant::sumTrailAhead(PheromoneType trail) const {
     double currentAngle = toAngle(toUnitVector(direction_)); // to the range of atan2
 
     Vector sum = {0, 0};
     forEachCellInSight([&](int x, int y, int dx, int dy) {
-        double pheromone = map_->getPheromone(PheromoneType::FOOD, x, y);
+        double pheromone = map_->getPheromone(trail, x, y);
         if (pheromone == 0) return;
         if (angleBetween(currentAngle, toAngle({double(dx), double(dy)})) > TRAIL_SECTOR) return;
 
@@ -314,24 +310,6 @@ Vector Ant::sumTrailAhead() const {
         sum.y += dy / distance * pheromone;
     });
     return sum;
-}
-
-// Writes the offset to the strongest smell of the home in front of the ant, if it is stronger than here
-bool Ant::findHomeSmellAhead(Vector& offset) const {
-    double currentAngle = toAngle(toUnitVector(direction_)); // to the range of atan2
-    double strongest = map_->getPheromone(PheromoneType::HOME, getX(), getY());
-    bool found = false;
-
-    forEachCellInSight([&](int x, int y, int dx, int dy) {
-        double smell = map_->getPheromone(PheromoneType::HOME, x, y);
-        if (smell <= strongest) return;
-        if (angleBetween(currentAngle, toAngle({double(dx), double(dy)})) > TRAIL_SECTOR) return;
-
-        strongest = smell;
-        offset = {double(dx), double(dy)};
-        found = true;
-    });
-    return found;
 }
 
 // Calls action(x, y, dx, dy) for every cell in sight except the ant's own, cells behind walls are skipped

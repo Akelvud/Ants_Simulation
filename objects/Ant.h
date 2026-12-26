@@ -39,7 +39,7 @@ private:
 
     // Choosing where to go
     void chooseDirection();
-    void adjustDirection();
+    void adjustDirection(CellType, PheromoneType);
     double avoidWalls(double);
 
     // Actions
@@ -55,8 +55,7 @@ private:
     bool isFree(double) const;
     bool findNearest(CellType, Vector&) const;
     Vector sumAttraction() const;
-    Vector sumTrailAhead() const;
-    bool findHomeSmellAhead(Vector&) const;
+    Vector sumTrailAhead(PheromoneType) const;
 
     template <typename Action>
     void forEachCellInSight(Action) const;
