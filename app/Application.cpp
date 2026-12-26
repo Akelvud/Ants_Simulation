@@ -78,6 +78,12 @@ void Application::handleKey(SDL_Scancode key) {
         case SDL_SCANCODE_KP_MINUS:
             clock_.slowDown();
             break;
+        case SDL_SCANCODE_F:
+            visualizer_.toggleFoodPheromone();
+            return;
+        case SDL_SCANCODE_H:
+            visualizer_.toggleHomePheromone();
+            return;
         case SDL_SCANCODE_A:
             simulation_.spawnAnts(settings_.spawnedAntCount);
             return;

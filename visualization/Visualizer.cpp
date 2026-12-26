@@ -11,6 +11,10 @@ namespace {
         return Uint32(255) << 24 | Uint32(color.r) << 16 | Uint32(color.g) << 8 | Uint32(color.b);
     }
 
+    Color toColor(Uint32 pixel) {
+        return {Uint8(pixel >> 16), Uint8(pixel >> 8), Uint8(pixel)};
+    }
+
     // share: 0 is from, 1 is to
     Color mix(const Color& from, const Color& to, double share) {
         return {
@@ -63,16 +67,20 @@ void Visualizer::setTitle(const std::string& title) {
     SDL_SetWindowTitle(window_, title.c_str());
 }
 
+void Visualizer::toggleFoodPheromone() {
+    foodPheromoneShown_ = !foodPheromoneShown_;
+}
+
+void Visualizer::toggleHomePheromone() {
+    homePheromoneShown_ = !homePheromoneShown_;
+}
+
 // Pheromone, food and walls are collected in memory and sent to SDL as one picture
 void Visualizer::drawMap(const Map& map) {
     std::fill(pixels_.begin(), pixels_.end(), toPixel(settings_->backgroundColor));
 
-    for (const Position& position : map.getPheromoneCells(PheromoneType::FOOD)) {
-        double pheromone = map.getPheromone(PheromoneType::FOOD, position.x, position.y);
-        // The square root makes weak trails easier to see
-        double share = std::sqrt(pheromone / settings_->maxPheromone);
-        setPixel(position, toPixel(mix(settings_->backgroundColor, settings_->pheromoneColor, share)));
-    }
+    if (homePheromoneShown_) drawPheromone(map, PheromoneType::HOME, settings_->homePheromoneColor);
+    if (foodPheromoneShown_) drawPheromone(map, PheromoneType::FOOD, settings_->pheromoneColor);
     for (const Position& position : map.getFoodCells()) {
         setPixel(position, toPixel(settings_->foodColor));
     }
@@ -82,6 +90,16 @@ void Visualizer::drawMap(const Map& map) {
 
     SDL_UpdateTexture(mapTexture_, NULL, pixels_.data(), width_ * sizeof(Uint32));
     SDL_RenderCopy(renderer_, mapTexture_, NULL, NULL);
+}
+
+// Mixes with the picture below, so that both kinds of pheromone are visible in one cell
+void Visualizer::drawPheromone(const Map& map, PheromoneType type, const Color& color) {
+    for (const Position& position : map.getPheromoneCells(type)) {
+        // The square root makes weak trails easier to see
+        double share = std::sqrt(map.getPheromone(type, position.x, position.y) / settings_->maxPheromone);
+        Color below = toColor(pixels_[position.y * width_ + position.x]);
+        setPixel(position, toPixel(mix(below, color, share)));
+    }
 }
 
 void Visualizer::setPixel(const Position& position, Uint32 color) {

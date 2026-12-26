@@ -76,6 +76,7 @@ struct Settings {
     Color homeColor = {77, 163, 255};
     Color wallColor = {90, 97, 108};
     Color pheromoneColor = {255, 138, 61};
+    Color homePheromoneColor = {150, 90, 220}; // differs from the home, otherwise it would hide the home
 
     // Sizes on the screen
     int homeCellSize = 7;          // larger than on the map to be visible, odd to stay centered

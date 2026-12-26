@@ -20,6 +20,9 @@ public:
     bool init();
     void draw(const Simulation&);
     void setTitle(const std::string&);
+
+    void toggleFoodPheromone();
+    void toggleHomePheromone();
 private:
     const Settings* settings_;
     int width_;
@@ -32,7 +35,11 @@ private:
 
     std::vector<Uint32> pixels_; // the map picture, row by row
 
+    bool foodPheromoneShown_ = true;
+    bool homePheromoneShown_ = false;
+
     void drawMap(const Map&);
+    void drawPheromone(const Map&, PheromoneType, const Color&);
     void setPixel(const Position& position, Uint32 color);
     void drawAnts(const std::vector<Ant>&);
     void drawHome(const Map&);
