@@ -13,11 +13,11 @@ const double MAX_PHEROMONE = 10.;
 class MapCell {
 public:
     MapCell();
-    CellType getType() const;
+    CellType getType() const { return type_; }
     void setType(CellType);
 
     void changePheromone(PheromoneType, double);
-    double getPheromone(PheromoneType) const;
+    double getPheromone(PheromoneType type) const { return pheromone_[int(type)]; }
 private:
     CellType type_;
     double pheromone_[PHEROMONE_TYPE_COUNT] = {};

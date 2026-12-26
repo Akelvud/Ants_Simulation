@@ -53,9 +53,8 @@ private:
     CellType currentCell() const;
     bool isWall(double, double) const;
     bool isFree(double) const;
-    bool findNearest(CellType, Vector&) const;
     Vector sumAttraction() const;
-    Vector sumTrailAhead(PheromoneType) const;
+    Vector findTarget(CellType, PheromoneType) const;
 
     template <typename Action>
     void forEachCellInSight(Action) const;

@@ -22,7 +22,7 @@ bool operator<(const Position& a, const Position& b) {
 }
 
 Map::Map(int width, int height)
-    : width_(width), height_(height), cells_(width, std::vector<MapCell>(height)) {
+    : width_(width), height_(height), cells_(width * height) {
     placeHome();
     placeFood();
     placeWalls();
@@ -75,10 +75,6 @@ void Map::paintCircle(int centerX, int centerY, int radius, CellType type) {
     fillCircle(centerX, centerY, radius, type);
 }
 
-bool Map::isInside(int x, int y) const {
-    return x >= 0 && y >= 0 && x < width_ && y < height_;
-}
-
 // The only place that changes cell types, keeps the cell lists up to date
 void Map::setCellType(int x, int y, CellType type) {
     if (!isInside(x, y)) return;
@@ -87,14 +83,10 @@ void Map::setCellType(int x, int y, CellType type) {
     foodCells_.erase({x, y});
     wallCells_.erase({x, y});
 
-    cells_[x][y].setType(type);
+    cellAt(x, y).setType(type);
     if (type == CellType::HOME) homeCells_.insert({x, y});
     if (type == CellType::FOOD) foodCells_.insert({x, y});
     if (type == CellType::WALL) wallCells_.insert({x, y});
-}
-
-CellType Map::getCellType(int x, int y) const {
-    return isInside(x, y) ? cells_[x][y].getType() : CellType::WALL;
 }
 
 int Map::getWidth() const {
@@ -112,26 +104,27 @@ void Map::deleteFood(int x, int y) {
 
 void Map::addPheromone(PheromoneType type, int x, int y, double amount) {
     if (!isInside(x, y)) return;
-    cells_[x][y].changePheromone(type, amount);
-    pheromoneCells_[int(type)].insert({x, y});
+    MapCell& cell = cellAt(x, y);
+    bool wasEmpty = cell.getPheromone(type) == 0;
+    cell.changePheromone(type, amount);
+    // Cells with pheromone are already in the list
+    if (wasEmpty && cell.getPheromone(type) > 0) pheromoneCells_[int(type)].push_back({x, y});
 }
 
 void Map::evaporatePheromone(PheromoneType type, double share) {
-    std::set<Position>& positions = pheromoneCells_[int(type)];
-    for (auto it = positions.begin(); it != positions.end();) {
-        MapCell& cell = cells_[it->x][it->y];
+    std::vector<Position>& positions = pheromoneCells_[int(type)];
+    for (size_t i = 0; i < positions.size();) {
+        MapCell& cell = cellAt(positions[i].x, positions[i].y);
         cell.changePheromone(type, -cell.getPheromone(type) * share);
         if (cell.getPheromone(type) < MIN_PHEROMONE) {
             cell.changePheromone(type, -cell.getPheromone(type));
-            it = positions.erase(it);
+            // The order does not matter, so the last cell takes the free place
+            positions[i] = positions.back();
+            positions.pop_back();
         } else {
-            ++it;
+            i++;
         }
     }
-}
-
-double Map::getPheromone(PheromoneType type, int x, int y) const {
-    return isInside(x, y) ? cells_[x][y].getPheromone(type) : 0;
 }
 
 const std::set<Position>& Map::getHomeCells() const {
@@ -143,6 +136,6 @@ const std::set<Position>& Map::getFoodCells() const {
 const std::set<Position>& Map::getWallCells() const {
     return wallCells_;
 }
-const std::set<Position>& Map::getPheromoneCells(PheromoneType type) const {
+const std::vector<Position>& Map::getPheromoneCells(PheromoneType type) const {
     return pheromoneCells_[int(type)];
 }

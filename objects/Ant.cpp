@@ -57,9 +57,11 @@ namespace {
         int dx;
         int dy;
         int previous; // index of the neighbour on the way to the ant, -1 if it is the ant's own cell
+        double distance;
+        double angle; // degrees, direction from the ant
     };
 
-    // All cells in sight, from the nearest ring to the farthest
+    // All cells in sight, from the nearest ring to the farthest. Built once, so that ants do not repeat the math.
     std::vector<SightCell> buildSight() {
         const int side = 2 * SIGHT_RADIUS + 1;
         std::vector<int> indexes(side * side, -1);
@@ -76,7 +78,8 @@ namespace {
                     double share = double(ring - 1) / ring;
                     int previous = indexOf(int(std::lround(dx * share)), int(std::lround(dy * share)));
                     indexOf(dx, dy) = int(cells.size());
-                    cells.push_back({dx, dy, previous});
+                    double distance = sqrt(double(dx * dx + dy * dy));
+                    cells.push_back({dx, dy, previous, distance, toAngle({double(dx), double(dy)})});
                 }
             }
         }
@@ -175,11 +178,7 @@ void Ant::chooseDirection() {
 
 // Goes to the nearest goal in sight or follows the trail that leads to it
 void Ant::adjustDirection(CellType goal, PheromoneType trail) {
-    Vector target;
-    if (!findNearest(goal, target)) {
-        target = sumTrailAhead(trail);
-    }
-
+    Vector target = findTarget(goal, trail);
     if (target.x == 0 && target.y == 0) {
         if (followingTrail_) {
             direction_ += LOST_TRAIL_ANGLE * randomSignedFraction();
@@ -266,66 +265,63 @@ bool Ant::isFree(double angle) const {
     return !isWall(x_ + step.x, y_ + step.y);
 }
 
-// Writes the offset from the ant to the nearest cell of the given type
-bool Ant::findNearest(CellType type, Vector& offset) const {
-    int nearest = -1; // squared distance
-    forEachCellInSight([&](int x, int y, int dx, int dy) {
-        if (map_->getCellType(x, y) != type) return;
-
-        int distance = dx * dx + dy * dy;
-        if (nearest == -1 || distance < nearest) {
-            nearest = distance;
-            offset = {double(dx), double(dy)};
-        }
-    });
-    return nearest != -1;
-}
-
 // Pull of all food and pheromone in sight
 Vector Ant::sumAttraction() const {
     Vector sum = {0, 0};
-    forEachCellInSight([&](int x, int y, int dx, int dy) {
-        double attraction = map_->getPheromone(PheromoneType::FOOD, x, y);
-        if (map_->getCellType(x, y) == CellType::FOOD) attraction += FOOD_ATTRACTION;
+    forEachCellInSight([&](const MapCell& cell, const SightCell& sight) {
+        double attraction = cell.getPheromone(PheromoneType::FOOD);
+        if (cell.getType() == CellType::FOOD) attraction += FOOD_ATTRACTION;
         if (attraction == 0) return;
 
-        double distance = sqrt(double(dx * dx + dy * dy));
-        sum.x += dx / distance * attraction;
-        sum.y += dy / distance * attraction;
+        sum.x += sight.dx / sight.distance * attraction;
+        sum.y += sight.dy / sight.distance * attraction;
     });
     return sum;
 }
 
-// Pull of the pheromone in front of the ant. Far cells pull more, so that ants cut corners and trails straighten.
-Vector Ant::sumTrailAhead(PheromoneType trail) const {
+// Offset to the nearest goal in sight. Without a goal, pull of the pheromone in front of the ant, zero if there is none.
+// Far cells pull more, so that ants cut corners and trails straighten.
+Vector Ant::findTarget(CellType goal, PheromoneType trail) const {
     double currentAngle = toAngle(toUnitVector(direction_)); // to the range of atan2
 
-    Vector sum = {0, 0};
-    forEachCellInSight([&](int x, int y, int dx, int dy) {
-        double pheromone = map_->getPheromone(trail, x, y);
-        if (pheromone == 0) return;
-        if (angleBetween(currentAngle, toAngle({double(dx), double(dy)})) > TRAIL_SECTOR) return;
+    bool goalFound = false;
+    double nearest = 0;
+    Vector goalOffset = {0, 0};
+    Vector pullSum = {0, 0};
+    forEachCellInSight([&](const MapCell& cell, const SightCell& sight) {
+        if (cell.getType() == goal && (!goalFound || sight.distance < nearest)) {
+            goalFound = true;
+            nearest = sight.distance;
+            goalOffset = {double(sight.dx), double(sight.dy)};
+        }
+        if (goalFound) return; // the trail does not matter anymore
 
-        double distance = sqrt(double(dx * dx + dy * dy));
-        double pull = pheromone * distance * distance;
-        sum.x += dx / distance * pull;
-        sum.y += dy / distance * pull;
+        double pheromone = cell.getPheromone(trail);
+        if (pheromone == 0) return;
+        if (angleBetween(currentAngle, sight.angle) > TRAIL_SECTOR) return;
+
+        double pull = pheromone * sight.distance * sight.distance;
+        pullSum.x += sight.dx / sight.distance * pull;
+        pullSum.y += sight.dy / sight.distance * pull;
     });
-    return sum;
+    return goalFound ? goalOffset : pullSum;
 }
 
-// Calls action(x, y, dx, dy) for every cell in sight except the ant's own, cells behind walls are skipped
+// Calls action(mapCell, sightCell) for every cell in sight except the ant's own, cells behind walls are skipped
 template <typename Action>
 void Ant::forEachCellInSight(Action action) const {
     static const int MAX_CELLS = (2 * SIGHT_RADIUS + 1) * (2 * SIGHT_RADIUS + 1);
     bool blocked[MAX_CELLS];
 
+    int antX = getX();
+    int antY = getY();
     for (size_t i = 0; i < SIGHT.size(); i++) {
-        const SightCell& cell = SIGHT[i];
-        int x = getX() + cell.dx;
-        int y = getY() + cell.dy;
+        const SightCell& sight = SIGHT[i];
+        blocked[i] = sight.previous != -1 && blocked[sight.previous];
+        if (blocked[i]) continue;
 
-        blocked[i] = (cell.previous != -1 && blocked[cell.previous]) || map_->getCellType(x, y) == CellType::WALL;
-        if (!blocked[i]) action(x, y, cell.dx, cell.dy);
+        const MapCell* cell = map_->findCell(antX + sight.dx, antY + sight.dy);
+        blocked[i] = cell == nullptr || cell->getType() == CellType::WALL;
+        if (!blocked[i]) action(*cell, sight);
     }
 }

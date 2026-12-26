@@ -17,7 +17,20 @@ bool operator<(const Position&, const Position&);
 class Map {
 public:
     Map(int, int);
-    CellType getCellType(int, int) const; // everything outside the map is a wall
+
+    // Called for every cell an ant sees, so they are defined here to be inlined
+    const MapCell* findCell(int x, int y) const { // nullptr outside the map
+        return isInside(x, y) ? &cells_[y * width_ + x] : nullptr;
+    }
+    CellType getCellType(int x, int y) const { // everything outside the map is a wall
+        const MapCell* cell = findCell(x, y);
+        return cell != nullptr ? cell->getType() : CellType::WALL;
+    }
+    double getPheromone(PheromoneType type, int x, int y) const {
+        const MapCell* cell = findCell(x, y);
+        return cell != nullptr ? cell->getPheromone(type) : 0;
+    }
+
     int getWidth() const;
     int getHeight() const;
 
@@ -25,29 +38,33 @@ public:
     void deleteFood(int, int);
     void addPheromone(PheromoneType, int, int, double);
     void evaporatePheromone(PheromoneType, double); // share of the current amount, from 0 to 1
-    double getPheromone(PheromoneType, int, int) const;
 
     const std::set<Position>& getHomeCells() const;
     const std::set<Position>& getFoodCells() const;
     const std::set<Position>& getWallCells() const;
-    const std::set<Position>& getPheromoneCells(PheromoneType) const;
+    const std::vector<Position>& getPheromoneCells(PheromoneType) const; // in no particular order
 private:
     int width_;
     int height_;
-    std::vector<std::vector<MapCell>> cells_;
+    std::vector<MapCell> cells_; // row by row
 
     // Non-empty cells, so that nobody has to scan the whole map
     std::set<Position> homeCells_;
     std::set<Position> foodCells_;
     std::set<Position> wallCells_;
-    std::set<Position> pheromoneCells_[PHEROMONE_TYPE_COUNT];
+    std::vector<Position> pheromoneCells_[PHEROMONE_TYPE_COUNT];
 
     void placeHome();
     void placeFood();
     void placeWalls();
     void fillCircle(int, int, int, CellType);
 
-    bool isInside(int, int) const;
+    bool isInside(int x, int y) const {
+        return x >= 0 && y >= 0 && x < width_ && y < height_;
+    }
+    MapCell& cellAt(int x, int y) { // only inside the map
+        return cells_[y * width_ + x];
+    }
     void setCellType(int, int, CellType);
 };
 
