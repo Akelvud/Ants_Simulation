@@ -1,0 +1,15 @@
+# Каталоги сборки
+/build*/
+/cmake-build-*/
+/out/
+
+# Настройки IDE
+.idea/
+.vs/
+.vscode/
+*.user
+CMakeUserPresets.json
+
+# Системные файлы
+Thumbs.db
+.DS_Store
