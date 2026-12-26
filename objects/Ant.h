@@ -12,8 +12,8 @@ class Ant {
 public:
     Ant();
     Ant(int, int, Map*);
-    int GetX();
-    int GetY();
+    int GetX() const;
+    int GetY() const;
 
     void Move();
 

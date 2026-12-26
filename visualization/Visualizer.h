@@ -1,31 +1,33 @@
 #ifndef ANTS_SIMULATION_VISUALIZER_H
 #define ANTS_SIMULATION_VISUALIZER_H
 
-#include <vector>
 #include <SDL.h>
 
 #include "Color.h"
+#include "../simulation/Simulation.h"
 
-using namespace std;
-
+// View: draws the current state of the simulation and never changes it
 class Visualizer {
 public:
-    static bool Init(int, int);
-    static void Quit();
+    Visualizer(int, int);
+    ~Visualizer();
 
-    static void Render(vector<vector<Color> >&);
-    static void PixelDraw(int, int, const Color&);
-    static void RenderPresent();
+    Visualizer(const Visualizer&) = delete;
+    Visualizer& operator=(const Visualizer&) = delete;
+
+    bool Init();
+    void Draw(const Simulation&);
 private:
-    static int SCREEN_WIDTH_;
-    static int SCREEN_HEIGHT_;
+    int width_;
+    int height_;
 
-    static SDL_Window *win_;
-    static SDL_Renderer *ren_;
-    // Holds the picture between frames: the back buffer is undefined after SDL_RenderPresent
-    static SDL_Texture *canvas_;
+    SDL_Window* win_ = NULL;
+    SDL_Renderer* ren_ = NULL;
 
-    static vector<vector<Color> > lastColorMap_;
+    void drawPheromone(const Map&);
+    void drawAnts(const std::vector<Ant>&);
+    void drawCells(const std::set<Cell>&, const Color&);
+    void setColor(const Color&);
 };
 
 

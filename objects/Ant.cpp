@@ -126,8 +126,8 @@ Ant::Ant(int sx, int sy, Map* map) : x_(sx), y_(sy), map_(map) {
     genAngle();
 }
 
-int Ant::GetX() {return (int)x_;}
-int Ant::GetY() {return (int)y_;}
+int Ant::GetX() const {return (int)x_;}
+int Ant::GetY() const {return (int)y_;}
 
 void Ant::Move() {
 
@@ -173,7 +173,6 @@ void Ant::Move() {
 
         if (map_->getPointType(int(x_), int(y_)) == pointType::FOOD) {
             map_->deleteFood(int(x_), int(y_));
-            map_->food.insert({int(x_), int(y_)});
             search_ = false;
             fer_ = maxFer_;
         } else
@@ -227,8 +226,7 @@ void Ant::Move() {
         }
 
         if (int(nx) != x_ || int(ny) != y_) {
-            map_->changePheromone(int(nx), int(ny), fer_);
-            map_->fer.insert({int(nx), int(ny)});
+            map_->addPheromone(int(nx), int(ny), fer_);
             fer_ -= sFer_;
             fer_ = std::max(fer_, minFer_);
             x_ = nx;

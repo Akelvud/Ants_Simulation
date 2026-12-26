@@ -4,7 +4,7 @@
 Point::Point() {
     type_ = pointType::EMPTY;
 }
-pointType Point::getType() {
+pointType Point::getType() const {
     return type_;
 }
 void Point::setType(pointType type) {
@@ -14,9 +14,9 @@ void Point::setType(pointType type) {
 void Point::changePheromone(double a) {
     pheromone += a;
     if (pheromone < 0) pheromone = 0;
-    if (pheromone >= 10) pheromone = 10;
+    if (pheromone >= MAX_PHEROMONE) pheromone = MAX_PHEROMONE;
 }
 
-double Point::getPheromone() {
+double Point::getPheromone() const {
     return pheromone;
 }

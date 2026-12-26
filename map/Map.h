@@ -7,24 +7,32 @@
 #include <set>
 using namespace std;
 
+typedef pair<int, int> Cell;
+
 class Map {
 public:
     Map(int, int);
-    pointType getPointType(int, int);
-    int getWidth();
-    int getHeight();
+    pointType getPointType(int, int) const;
+    int getWidth() const;
+    int getHeight() const;
 
     void deleteFood(int, int);
-    void changePheromone(int, int, double);
-    double getPheromone(int, int);
+    void addPheromone(int, int, double);
+    void evaporatePheromone(double);
+    double getPheromone(int, int) const;
 
-    set<pair<int, int> > food;
-    set<pair<int, int> > fer;
+    const set<Cell>& getHomeCells() const;
+    const set<Cell>& getFoodCells() const;
+    const set<Cell>& getPheromoneCells() const;
 private:
     int width_;
     int height_;
     vector<vector<Point>> pointsMap_;
 
+    // Non-empty cells, so that nobody has to scan the whole map
+    set<Cell> homeCells_;
+    set<Cell> foodCells_;
+    set<Cell> pheromoneCells_;
 };
 
 
