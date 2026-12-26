@@ -27,10 +27,10 @@ Application::Application(const Settings& settings)
     startSimulation();
 }
 
-int Application::run() {
+Application::Result Application::run() {
     if (!visualizer_.init()) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Ants Simulation", SDL_GetError(), NULL);
-        return 1;
+        return Result::FAILED;
     }
     updateTitle();
 
@@ -46,7 +46,7 @@ int Application::run() {
         visualizer_.draw(*simulation_);
         SDL_Delay(1); // keeps the CPU free if VSync is not available
     }
-    return 0;
+    return result_;
 }
 
 void Application::startSimulation() {
@@ -54,11 +54,16 @@ void Application::startSimulation() {
     simulation_ = std::make_unique<Simulation>(&settings_);
 }
 
+void Application::stop(Result result) {
+    running_ = false;
+    result_ = result;
+}
+
 void Application::handleEvents() {
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_QUIT) {
-            running_ = false;
+            stop(Result::CLOSED);
         } else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_EXPOSED) {
             visualizer_.restoreWindow();
         } else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
@@ -94,6 +99,9 @@ void Application::handleKey(SDL_Scancode key) {
         case SDL_SCANCODE_R:
             startSimulation();
             break;
+        case SDL_SCANCODE_M:
+            stop(Result::BACK_TO_MENU);
+            return;
         case SDL_SCANCODE_F:
             visualizer_.toggleFoodPheromone();
             return;
