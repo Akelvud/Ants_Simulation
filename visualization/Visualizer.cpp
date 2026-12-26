@@ -26,7 +26,7 @@ bool Visualizer::init() {
     window_ = SDL_CreateWindow("Ants Simulation", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width_, height_, SDL_WINDOW_SHOWN);
     if (window_ == NULL) return false;
 
-    renderer_ = SDL_CreateRenderer(window_, -1, SDL_RENDERER_ACCELERATED);
+    renderer_ = SDL_CreateRenderer(window_, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     return renderer_ != NULL;
 }
 
@@ -43,6 +43,10 @@ void Visualizer::draw(const Simulation& simulation) {
     drawCells(map.getHomeCells(), HOME_COLOR);
 
     SDL_RenderPresent(renderer_);
+}
+
+void Visualizer::setTitle(const std::string& title) {
+    SDL_SetWindowTitle(window_, title.c_str());
 }
 
 void Visualizer::drawPheromone(const Map& map) {

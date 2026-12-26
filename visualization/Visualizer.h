@@ -2,6 +2,7 @@
 #define ANTS_SIMULATION_VISUALIZER_H
 
 #include <SDL.h>
+#include <string>
 
 #include "Color.h"
 #include "../simulation/Simulation.h"
@@ -17,6 +18,7 @@ public:
 
     bool init();
     void draw(const Simulation&);
+    void setTitle(const std::string&);
 private:
     int width_;
     int height_;
