@@ -7,6 +7,13 @@ struct Color {
     unsigned char b;
 };
 
+// To add a map, add its type here, its name and settings to app/StartMenu.cpp and its generator to the constructor of Map
+enum MapType {
+    MAP_RANDOM_WALLS,
+    MAP_MAZE,
+    MAP_TYPE_COUNT
+};
+
 // Everything that can be tuned in the program. Angles are in degrees, distances are in cells, a cell is one pixel.
 struct Settings {
     unsigned int seed = 0; // the same seed repeats the run, 0 chooses a new one every time
@@ -14,6 +21,7 @@ struct Settings {
     // World
     int width = 900;
     int height = 600;
+    int mapType = MAP_RANDOM_WALLS; // one of MapType, int to be changed in the menu like other numbers
     int antCount = 100;
     int spawnedAntCount = 10; // added to the colony with one key press
     int homeRadius = 1;
@@ -21,11 +29,17 @@ struct Settings {
     int foodSourceCount = 10;
 
     // Walls
-    int wallCount = 8;
     int wallThickness = 8;
+
+    // Random walls
+    int wallCount = 8;
     int minWallLength = 60;
     int maxWallLength = 180;
     int homeClearance = 40; // no walls closer to the home than this
+
+    // Maze
+    int mazeCorridorWidth = 50;    // at least, corridors are stretched to fill the map
+    double mazeLoopChance = 0.2;   // for every wall to be removed, 0 leaves only one way to every place
 
     // Pheromone
     double minPheromone = 0.01;    // weaker pheromone disappears completely
@@ -90,7 +104,9 @@ struct Settings {
     // Limits and values that depend on each other
 
     // Without a map there is nothing to simulate, and with a zero turn ants would look for a way around a wall forever
-    constexpr bool sizesArePositive() const { return width > 0 && height > 0 && wallTurn > 0; }
+    constexpr bool sizesArePositive() const {
+        return width > 0 && height > 0 && wallTurn > 0 && mazeCorridorWidth > 0;
+    }
 
     // Otherwise the smell would grow away from the home
     constexpr bool homeSmellLeadsHome() const { return homeSmellFading > homePheromoneEvaporation; }
@@ -104,7 +120,7 @@ struct Settings {
 };
 
 // Checks the values above in every build. Application checks the settings it gets with assert, which works only in Debug.
-static_assert(Settings().sizesArePositive(), "width, height and wallTurn have to be more than 0");
+static_assert(Settings().sizesArePositive(), "width, height, wallTurn and mazeCorridorWidth have to be more than 0");
 static_assert(Settings().homeSmellLeadsHome(), "homeSmellFading has to be more than homePheromoneEvaporation");
 static_assert(Settings().pheromoneLimitsAreOrdered(), "Has to be minPheromone < pheromoneDeposit <= maxPheromone");
 static_assert(Settings().wallLengthsAreOrdered(), "minWallLength has to be no more than maxWallLength");

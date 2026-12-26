@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "Maze.h"
+
 bool operator<(const Position& a, const Position& b) {
     return a.x != b.x ? a.x < b.x : a.y < b.y;
 }
@@ -10,15 +12,22 @@ bool operator<(const Position& a, const Position& b) {
 Map::Map(const Settings* settings)
     : settings_(settings), width_(settings->width), height_(settings->height), cells_(width_ * height_) {
     placeHome();
-    placeFood();
-    placeWalls();
+    switch (settings_->mapType) {
+        case MAP_MAZE:
+            placeMaze();
+            break;
+        default: // MAP_RANDOM_WALLS
+            placeRandomFood();
+            placeRandomWalls();
+            break;
+    }
 }
 
 void Map::placeHome() {
     fillCircle(width_ / 2, height_ / 2, settings_->homeRadius, CellType::HOME);
 }
 
-void Map::placeFood() {
+void Map::placeRandomFood() {
     for (int i = 0; i < settings_->foodSourceCount; i++) {
         int x = rand() % width_;
         int y = rand() % height_;
@@ -27,7 +36,7 @@ void Map::placeFood() {
 }
 
 // Random horizontal and vertical walls. They do not replace food.
-void Map::placeWalls() {
+void Map::placeRandomWalls() {
     for (int i = 0; i < settings_->wallCount; i++) {
         int lengthRange = settings_->maxWallLength - settings_->minWallLength;
         int length = settings_->minWallLength + rand() % (lengthRange + 1);
@@ -45,6 +54,55 @@ void Map::placeWalls() {
                     setCellType(x, y, CellType::WALL);
                 }
             }
+        }
+    }
+}
+
+// The home is in the middle room. Food lies in the middle of other rooms and never covers walls.
+void Map::placeMaze() {
+    const int thickness = settings_->wallThickness;
+    const int roomSize = settings_->mazeCorridorWidth + thickness;
+    const Maze maze(width_ / roomSize, height_ / roomSize, settings_->mazeLoopChance);
+    const int columns = maze.getColumns();
+    const int rows = maze.getRows();
+
+    // Rooms are stretched to fill the map
+    auto roomLeft = [&](int column) { return column * width_ / columns; };
+    auto roomTop = [&](int row) { return row * height_ / rows; };
+
+    std::vector<Position> foodRooms;
+    for (int column = 0; column < columns; column++) {
+        for (int row = 0; row < rows; row++) {
+            // Walls are centered between rooms and longer by their thickness, so that corners have no gaps
+            int left = roomLeft(column) - thickness / 2;
+            int top = roomTop(row) - thickness / 2;
+            if (column > 0 && maze.hasLeftWall(column, row)) {
+                fillRectangle(left, top, thickness, roomTop(row + 1) - roomTop(row) + thickness, CellType::WALL);
+            }
+            if (row > 0 && maze.hasTopWall(column, row)) {
+                fillRectangle(left, top, roomLeft(column + 1) - roomLeft(column) + thickness, thickness, CellType::WALL);
+            }
+            if (column != columns / 2 || row != rows / 2) foodRooms.push_back({column, row});
+        }
+    }
+
+    int freeSize = std::min(width_ / columns, height_ / rows) - thickness;
+    int radius = std::min(settings_->foodRadius, freeSize / 2 - 1);
+    for (int i = 0; i < settings_->foodSourceCount && !foodRooms.empty(); i++) {
+        int index = rand() % int(foodRooms.size());
+        Position room = foodRooms[index];
+        foodRooms[index] = foodRooms.back(); // one food source per room
+        foodRooms.pop_back();
+
+        fillCircle((roomLeft(room.x) + roomLeft(room.x + 1)) / 2, (roomTop(room.y) + roomTop(room.y + 1)) / 2,
+                   radius, CellType::FOOD);
+    }
+}
+
+void Map::fillRectangle(int left, int top, int width, int height, CellType type) {
+    for (int x = left; x < left + width; x++) {
+        for (int y = top; y < top + height; y++) {
+            setCellType(x, y, type);
         }
     }
 }

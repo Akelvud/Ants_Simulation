@@ -57,8 +57,10 @@ private:
     std::vector<Position> pheromoneCells_[PHEROMONE_TYPE_COUNT];
 
     void placeHome();
-    void placeFood();
-    void placeWalls();
+    void placeRandomFood();
+    void placeRandomWalls();
+    void placeMaze(); // with food
+    void fillRectangle(int left, int top, int width, int height, CellType type);
     void fillCircle(int centerX, int centerY, int radius, CellType type);
 
     bool isInside(int x, int y) const {

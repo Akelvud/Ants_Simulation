@@ -29,6 +29,7 @@ private:
     void handleEvent(const SDL_Event&);
     void handleKey(SDL_Scancode);
     void handleClick(int x, int y);
+    void moveSelection(int direction); // 1 is down, -1 is up, skips hidden rows
     void changeSelected(int direction); // 1 is more, -1 is less
     void setSeed(Sint64 seed); // ignores numbers that do not fit
     void pasteSeed();

@@ -10,7 +10,7 @@ They follow simple rules: go where it smells the most, with a slight deviation.
 
 ## Start menu
 
-The menu opens before the simulation. It changes the size of the map, the number of ants, food and walls,
+The menu opens before the simulation. It changes the type and the size of the map, the number of ants, food and walls,
 how the ants move and the seed. The menu remembers the choice until the program is closed,
 then it starts with the values from `Settings.h` again.
 
@@ -21,6 +21,14 @@ then it starts with the values from `Settings.h` again.
 | Digits, Backspace | Type the seed |
 | Ctrl + V | Paste the seed |
 | Enter or a click on Start | Start the simulation |
+
+### Map types
+
+The menu shows only the settings of the chosen map.
+
+- **Walls**: food and straight walls in random places. `Wall count` is the number of walls.
+- **Maze**: the home is in the middle, food is in random rooms. `Maze corridor` is the width of the corridors,
+  `Maze loops` is the share of walls removed to make more than one way. Food is never wider than a corridor.
 
 ## Controls in the simulation
 

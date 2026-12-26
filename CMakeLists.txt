@@ -27,6 +27,7 @@ add_executable(Ants_Simulation WIN32
         app/SimulationClock.cpp app/SimulationClock.h
         simulation/Simulation.cpp simulation/Simulation.h
         map/Map.cpp map/Map.h
+        map/Maze.cpp map/Maze.h
         map/MapCell.cpp map/MapCell.h
         objects/Ant.cpp objects/Ant.h
         visualization/Visualizer.cpp visualization/Visualizer.h

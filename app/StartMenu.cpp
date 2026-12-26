@@ -10,8 +10,15 @@
 #include "../visualization/Text.h"
 
 namespace {
+    // In the order of MapType
+    const char* const MAP_TYPE_NAMES[] = {"Walls", "Maze"};
+    static_assert(sizeof(MAP_TYPE_NAMES) / sizeof(MAP_TYPE_NAMES[0]) == MAP_TYPE_COUNT, "Every map type needs a name");
+
+    const int ANY_MAP = -1;
+
     // A setting that can be changed in the menu. One of the fields is NULL.
     struct Option {
+        int mapType; // the row is shown only for this map, ANY_MAP to show it always
         const char* name;
         int Settings::* intField;
         double Settings::* doubleField;
@@ -19,22 +26,27 @@ namespace {
         double max;
         double step;
         bool percent; // a share shown as a percentage
+        const char* const* valueNames; // shown instead of numbers from 0, NULL for ordinary numbers
     };
 
     // To add a setting to the menu, add a line here. Default values come from Settings.h.
+    // Settings of a map are shown only when that map is chosen, keep them right under the map type.
     const Option OPTIONS[] = {
-        {"Map width",    &Settings::width,           NULL, 300, 1800, 100, false},
-        {"Map height",   &Settings::height,          NULL, 300, 1000, 100, false},
-        {"Ants",         &Settings::antCount,        NULL, 10, 1000, 10, false},
-        {"Food sources", &Settings::foodSourceCount, NULL,  0,   30,  1, false},
-        {"Food size",    &Settings::foodRadius,      NULL,  2,   40,  2, false},
-        {"Walls",        &Settings::wallCount,       NULL,  0,   30,  1, false},
-        {"Sight radius", &Settings::sightRadius,     NULL,  5,   60,  5, false},
-        {"Wander angle", NULL, &Settings::wanderAngle,              0,     90,    5,     false},
-        {"Trail fading", NULL, &Settings::foodPheromoneEvaporation, 0.001, 0.03,  0.001, true},
+        {ANY_MAP,          "Map type",     &Settings::mapType,         NULL, 0, MAP_TYPE_COUNT - 1, 1, false, MAP_TYPE_NAMES},
+        {MAP_RANDOM_WALLS, "Wall count",   &Settings::wallCount,       NULL,  0,   30,  1, false},
+        {MAP_MAZE,         "Maze corridor", &Settings::mazeCorridorWidth, NULL, 20, 100, 10, false},
+        {MAP_MAZE,         "Maze loops",   NULL, &Settings::mazeLoopChance,           0,     1,     0.1,   true},
+        {ANY_MAP,          "Map width",    &Settings::width,           NULL, 300, 1800, 100, false},
+        {ANY_MAP,          "Map height",   &Settings::height,          NULL, 300, 1000, 100, false},
+        {ANY_MAP,          "Ants",         &Settings::antCount,        NULL, 10, 1000, 10, false},
+        {ANY_MAP,          "Food sources", &Settings::foodSourceCount, NULL,  0,   30,  1, false},
+        {ANY_MAP,          "Food size",    &Settings::foodRadius,      NULL,  2,   40,  2, false},
+        {ANY_MAP,          "Sight radius", &Settings::sightRadius,     NULL,  5,   60,  5, false},
+        {ANY_MAP,          "Wander angle", NULL, &Settings::wanderAngle,              0,     90,    5,     false},
+        {ANY_MAP,          "Trail fading", NULL, &Settings::foodPheromoneEvaporation, 0.001, 0.03,  0.001, true},
     };
     const int OPTION_COUNT = sizeof(OPTIONS) / sizeof(OPTIONS[0]);
-    // Rows after the options
+    // Rows are numbered with the hidden ones, so a number always means the same row. These are after the options.
     const int SEED_ROW = OPTION_COUNT;
     const int START_ROW = SEED_ROW + 1;
 
@@ -42,7 +54,6 @@ namespace {
     const int WINDOW_WIDTH = 560;
     const int ROW_HEIGHT = 36;
     const int FIRST_ROW_Y = 30;
-    const int WINDOW_HEIGHT = FIRST_ROW_Y + (START_ROW + 3) * ROW_HEIGHT;
     const int NAME_X = 50;
     const int LESS_X = 310; // centers of the arrows and the value
     const int VALUE_X = 400;
@@ -62,6 +73,8 @@ namespace {
 
     std::string toText(const Settings& settings, const Option& option) {
         double value = getValue(settings, option);
+        if (option.valueNames != NULL) return option.valueNames[std::lround(value)];
+
         std::ostringstream text;
         if (option.percent) {
             text << std::fixed << std::setprecision(1) << value * 100 << "%";
@@ -83,15 +96,33 @@ namespace {
         return -1;
     }
 
-    int rowY(int row) {
-        // The start button is separated from the options by an empty row
-        return FIRST_ROW_Y + (row == START_ROW ? row + 1 : row) * ROW_HEIGHT;
+    bool isShown(int row, int mapType) {
+        return row >= OPTION_COUNT || OPTIONS[row].mapType == ANY_MAP || OPTIONS[row].mapType == mapType;
+    }
+
+    int rowY(int row, int mapType) {
+        int line = row == START_ROW ? 1 : 0; // the start button is separated by an empty line
+        for (int previous = 0; previous < row; previous++) {
+            if (isShown(previous, mapType)) line++;
+        }
+        return FIRST_ROW_Y + line * ROW_HEIGHT;
+    }
+
+    // Enough for the map with the most settings, so that the window does not change its size
+    int getWindowHeight() {
+        int startY = 0;
+        for (int mapType = 0; mapType < MAP_TYPE_COUNT; mapType++) {
+            startY = std::max(startY, rowY(START_ROW, mapType));
+        }
+        return startY + 2 * ROW_HEIGHT; // the start button and the hint
     }
 
     // -1 if there is no row at this height
-    int findRow(int y) {
+    int findRow(int y, int mapType) {
         for (int row = 0; row <= START_ROW; row++) {
-            if (y >= rowY(row) && y < rowY(row) + ROW_HEIGHT) return row;
+            if (!isShown(row, mapType)) continue;
+            int top = rowY(row, mapType);
+            if (y >= top && y < top + ROW_HEIGHT) return row;
         }
         return -1;
     }
@@ -108,7 +139,7 @@ StartMenu::~StartMenu() {
 bool StartMenu::init() {
     if (SDL_Init(SDL_INIT_VIDEO) != 0) return false;
 
-    window_ = SDL_CreateWindow("Ants Simulation", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_SHOWN);
+    window_ = SDL_CreateWindow("Ants Simulation", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WINDOW_WIDTH, getWindowHeight(), SDL_WINDOW_SHOWN);
     if (window_ == NULL) return false;
 
     renderer_ = SDL_CreateRenderer(window_, -1, 0);
@@ -133,7 +164,7 @@ void StartMenu::handleEvent(const SDL_Event& e) {
     } else if (e.type == SDL_KEYDOWN) {
         handleKey(e.key.keysym.scancode); // repeats too, so that a value can be changed by holding the key
     } else if (e.type == SDL_MOUSEMOTION) {
-        int row = findRow(e.motion.y);
+        int row = findRow(e.motion.y, settings_->mapType);
         if (row != -1) selected_ = row;
     } else if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT) {
         handleClick(e.button.x, e.button.y);
@@ -151,10 +182,10 @@ void StartMenu::handleKey(SDL_Scancode key) {
 
     switch (key) {
         case SDL_SCANCODE_UP:
-            selected_ = std::max(selected_ - 1, 0);
+            moveSelection(-1);
             break;
         case SDL_SCANCODE_DOWN:
-            selected_ = std::min(selected_ + 1, START_ROW);
+            moveSelection(1);
             break;
         case SDL_SCANCODE_LEFT:
             changeSelected(-1);
@@ -180,7 +211,7 @@ void StartMenu::handleKey(SDL_Scancode key) {
 
 // The left half of the value makes it smaller, the right half makes it larger
 void StartMenu::handleClick(int x, int y) {
-    int row = findRow(y);
+    int row = findRow(y, settings_->mapType);
     if (row == -1) return;
 
     selected_ = row;
@@ -189,6 +220,12 @@ void StartMenu::handleClick(int x, int y) {
     } else if (x >= LESS_X - ROW_HEIGHT / 2 && x < MORE_X + ROW_HEIGHT / 2) {
         changeSelected(x < VALUE_X ? -1 : 1);
     }
+}
+
+void StartMenu::moveSelection(int direction) {
+    int row = selected_ + direction;
+    while (row >= 0 && row <= START_ROW && !isShown(row, settings_->mapType)) row += direction;
+    if (row >= 0 && row <= START_ROW) selected_ = row;
 }
 
 void StartMenu::changeSelected(int direction) {
@@ -228,22 +265,24 @@ void StartMenu::draw() {
     SDL_RenderClear(renderer_);
 
     for (int row = 0; row < OPTION_COUNT; row++) {
+        if (!isShown(row, settings_->mapType)) continue;
         drawRow(row, OPTIONS[row].name, toText(*settings_, OPTIONS[row]));
     }
     drawRow(SEED_ROW, "Seed (type or paste)", seedToText(settings_->seed));
 
     const int textOffset = (ROW_HEIGHT - getTextHeight()) / 2;
     const Color& startColor = selected_ == START_ROW ? settings_->pheromoneColor : settings_->foodColor;
-    drawCentered("Start", WINDOW_WIDTH / 2, rowY(START_ROW) + textOffset, startColor);
+    const int startY = rowY(START_ROW, settings_->mapType);
+    drawCentered("Start", WINDOW_WIDTH / 2, startY + textOffset, startColor);
     drawCentered("Arrows or mouse to change, Enter to start", WINDOW_WIDTH / 2,
-                 rowY(START_ROW) + ROW_HEIGHT + textOffset, settings_->wallColor);
+                 startY + ROW_HEIGHT + textOffset, settings_->wallColor);
 
     SDL_RenderPresent(renderer_);
 }
 
 void StartMenu::drawRow(int row, const std::string& name, const std::string& value) {
     const Color& color = row == selected_ ? settings_->pheromoneColor : settings_->antColor;
-    int y = rowY(row) + (ROW_HEIGHT - getTextHeight()) / 2;
+    int y = rowY(row, settings_->mapType) + (ROW_HEIGHT - getTextHeight()) / 2;
     drawText(renderer_, name, NAME_X, y, color);
     drawCentered("<", LESS_X, y, color);
     drawCentered(value, VALUE_X, y, color);
