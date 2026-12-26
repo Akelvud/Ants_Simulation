@@ -10,7 +10,7 @@ Map::Map(int width, int height) : width_(width), height_(height) {
      int fx = rand() % width_;
      int fy = rand() % height_;
      for (int x = 0; x < width_; x++) {
-         for (int y = 0; y < width_; y++) {
+         for (int y = 0; y < height_; y++) {
              double dist;
              dist = sqrt(double((x - cx) * (x - cx) + (y - cy) * (y - cy)));
              if (dist <= 1) {
@@ -25,7 +25,7 @@ Map::Map(int width, int height) : width_(width), height_(height) {
          int fx = rand() % width_;
          int fy = rand() % height_;
          for (int x = 0; x < width_; x++) {
-             for (int y = 0; y < width_; y++) {
+             for (int y = 0; y < height_; y++) {
                  double dist;
                  dist = sqrt(double((x - fx) * (x - fx) + (y - fy) * (y - fy)));
                  if (dist <= 10.) {
