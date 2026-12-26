@@ -141,7 +141,8 @@ void Ant::searchFood() {
         pickUpFood();
     } else if (cell == CellType::HOME) {
         homeSmell_ = PHEROMONE_DEPOSIT;
-        if (leftHome_) chooseDirection();
+        if (leftHome_) chooseDirection(); // once per visit
+        leftHome_ = false;
     } else {
         leftHome_ = true;
     }
