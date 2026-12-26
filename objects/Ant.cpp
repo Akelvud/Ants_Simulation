@@ -20,6 +20,8 @@ namespace {
     const double MIN_DEPOSIT = 1.;
     const double DEPOSIT_DECREASE = 0.02;  // per step
 
+    const int LOOK_AHEAD_STEPS = 6;        // single steps zigzag, so the ant faces a point further on its path
+
     // [0, 1)
     double randomFraction() {
         return (rand() % 1000) / 1000.;
@@ -53,6 +55,7 @@ Ant::Ant(int x, int y, Map* map) : map_(map), x_(x), y_(y) {
 
 int Ant::getX() const {return (int)x_;}
 int Ant::getY() const {return (int)y_;}
+double Ant::getDirection() const {return direction_;}
 
 void Ant::move() {
     if (path_.empty()) {
@@ -133,6 +136,11 @@ void Ant::turnAround() {
     if (direction_ >= 360.) direction_ -= 360.;
 }
 
+void Ant::faceTo(const Vector& point) {
+    if (point.x == x_ && point.y == y_) return;
+    direction_ = toAngle({point.x - x_, point.y - y_});
+}
+
 void Ant::stepForward() {
     Vector step = toUnitVector(direction_ + WANDER_ANGLE * randomSignedFraction());
     x_ += step.x;
@@ -161,9 +169,12 @@ void Ant::leavePheromone() {
 Vector Ant::nextStepHome() {
     Vector home;
     if (findNearest(CellType::HOME, home)) {
-        Vector step = toUnitVector(toAngle(home));
+        direction_ = toAngle(home);
+        Vector step = toUnitVector(direction_);
         return {x_ + step.x, y_ + step.y};
     }
+
+    faceTo(path_[path_.size() > LOOK_AHEAD_STEPS ? path_.size() - 1 - LOOK_AHEAD_STEPS : 0]);
 
     Vector previous = path_.back();
     path_.pop_back();

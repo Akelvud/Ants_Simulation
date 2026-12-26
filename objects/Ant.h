@@ -14,6 +14,7 @@ public:
     Ant(int, int, Map*);
     int getX() const;
     int getY() const;
+    double getDirection() const; // degrees, 0 is right, 90 is down
 
     void move();
 
@@ -39,6 +40,7 @@ private:
     void adjustDirection();
     void turnBackAtBorder();
     void turnAround();
+    void faceTo(const Vector&);
 
     // Actions
     void stepForward();

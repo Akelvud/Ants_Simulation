@@ -24,10 +24,13 @@ private:
 
     SDL_Window* window_ = NULL;
     SDL_Renderer* renderer_ = NULL;
+    SDL_Texture* antTexture_ = NULL;
 
     void drawPheromone(const Map&);
     void drawAnts(const std::vector<Ant>&);
-    void drawCells(const std::set<Position>&, const SDL_Color&);
+    void drawFood(const Map&);
+    void drawHome(const Map&);
+    void drawSquare(int, int, int);
     void setColor(const SDL_Color&);
 };
 

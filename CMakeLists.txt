@@ -21,7 +21,8 @@ add_executable(Ants_Simulation WIN32
         map/Map.cpp map/Map.h
         map/MapCell.cpp map/MapCell.h
         objects/Ant.cpp objects/Ant.h
-        visualization/Visualizer.cpp visualization/Visualizer.h)
+        visualization/Visualizer.cpp visualization/Visualizer.h
+        visualization/AntTexture.cpp visualization/AntTexture.h)
 
 target_link_libraries(${PROJECT_NAME} SDL2main SDL2)
 
