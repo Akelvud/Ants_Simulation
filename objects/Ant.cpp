@@ -125,11 +125,7 @@ void Ant::leaveWall() {
 void Ant::searchFood() {
     adjustDirection(CellType::FOOD, PheromoneType::FOOD);
 
-    int previousX = getX();
-    int previousY = getY();
-    stepForward();
-    // A diagonal step may end in the same cell, it should not get pheromone twice
-    if (getX() != previousX || getY() != previousY) leaveHomeSmell();
+    if (stepForward()) leaveHomeSmell();
 
     CellType cell = currentCell();
     if (cell == CellType::FOOD) {
@@ -146,16 +142,10 @@ void Ant::searchFood() {
 void Ant::returnHome() {
     adjustDirection(CellType::HOME, PheromoneType::HOME);
 
-    int previousX = getX();
-    int previousY = getY();
-    stepForward();
-    // A diagonal step may end in the same cell, it should not get pheromone twice
-    if (getX() != previousX || getY() != previousY) leavePheromone();
+    if (stepForward()) leavePheromone();
 
     if (currentCell() == CellType::HOME) {
         enterHome();
-    } else {
-        leftHome_ = true;
     }
 }
 
@@ -211,13 +201,18 @@ double Ant::avoidWalls(double desired) {
     return desired;
 }
 
-void Ant::stepForward() {
+// Returns whether the ant came to another cell. A diagonal step may end in the same one,
+// which should not get pheromone twice.
+bool Ant::stepForward() {
     double angle = avoidWalls(direction_ + settings_->wanderAngle * randomSignedFraction());
-    if (!isFree(angle)) return; // surrounded by walls
+    if (!isFree(angle)) return false; // surrounded by walls
 
+    int previousX = getX();
+    int previousY = getY();
     Vector step = toUnitVector(angle);
     x_ += step.x;
     y_ += step.y;
+    return getX() != previousX || getY() != previousY;
 }
 
 void Ant::pickUpFood() {

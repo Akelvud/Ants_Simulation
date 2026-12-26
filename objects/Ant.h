@@ -50,7 +50,7 @@ private:
     double avoidWalls(double);
 
     // Actions
-    void stepForward();
+    bool stepForward();
     void pickUpFood();
     void enterHome();
     void leavePheromone();
