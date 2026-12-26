@@ -29,13 +29,14 @@ how the ants move and the seed. The choice is not saved, the menu always starts 
 | Left mouse button | Draw food |
 | Right mouse button | Draw walls |
 | Shift + any of these buttons | Erase food and walls |
+| Ctrl + C | Copy the seed |
 
 The window title shows the chosen speed, the real speed and the seed.
 The real speed is lower than the chosen one if the computer is too slow.
 
 ## Repeating a run
 
-Enter the seed from the window title in the start menu, or pass it as an argument to fill it in there:
+Copy the seed with Ctrl + C and paste it into the start menu with Ctrl + V, or pass it as an argument to fill it in there:
 
 ```
 Ants_Simulation.exe 12345
