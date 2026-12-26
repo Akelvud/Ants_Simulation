@@ -23,18 +23,14 @@ public:
 
     void paintCircle(int, int, int, CellType); // never replaces the home
     void deleteFood(int, int);
-    void addPheromone(int, int, double);
-    void evaporatePheromone(double);
-    double getPheromone(int, int) const;
-
-    // Leads ants with food to the home, a stronger smell replaces a weaker one
-    void leaveHomeSmell(int, int, double);
-    double getHomeSmell(int, int) const;
+    void addPheromone(PheromoneType, int, int, double);
+    void evaporatePheromone(PheromoneType, double); // share of the current amount, from 0 to 1
+    double getPheromone(PheromoneType, int, int) const;
 
     const std::set<Position>& getHomeCells() const;
     const std::set<Position>& getFoodCells() const;
     const std::set<Position>& getWallCells() const;
-    const std::set<Position>& getPheromoneCells() const;
+    const std::set<Position>& getPheromoneCells(PheromoneType) const;
 private:
     int width_;
     int height_;
@@ -44,11 +40,7 @@ private:
     std::set<Position> homeCells_;
     std::set<Position> foodCells_;
     std::set<Position> wallCells_;
-    std::set<Position> pheromoneCells_;
-
-    // How much home smell has evaporated from every cell since the start. Cells store the smell together
-    // with the value at that moment, so evaporation does not have to visit all of them.
-    double homeSmellEvaporated_ = 0;
+    std::set<Position> pheromoneCells_[PHEROMONE_TYPE_COUNT];
 
     void placeHome();
     void placeFood();

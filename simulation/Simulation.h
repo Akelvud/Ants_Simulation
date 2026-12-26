@@ -10,7 +10,8 @@ struct SimulationConfig {
     int width = 900;
     int height = 600;
     int antCount = 100;
-    double pheromoneEvaporation = 0.01; // per tick
+    double foodPheromoneEvaporation = 0.008; // share lost per tick
+    double homePheromoneEvaporation = 0.001;
 };
 
 // Model: owns the map and the ants, knows nothing about drawing
@@ -30,7 +31,8 @@ public:
     const Map& getMap() const;
     const std::vector<Ant>& getAnts() const;
 private:
-    double pheromoneEvaporation_;
+    double foodPheromoneEvaporation_;
+    double homePheromoneEvaporation_;
     Map map_;
     std::vector<Ant> ants_;
 };

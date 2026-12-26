@@ -4,6 +4,10 @@
 
 enum class CellType { EMPTY, HOME, FOOD, WALL };
 
+// FOOD is left on the way from food and leads to it, HOME is left on the way from the home
+enum class PheromoneType { FOOD, HOME };
+const int PHEROMONE_TYPE_COUNT = 2;
+
 const double MAX_PHEROMONE = 10.;
 
 class MapCell {
@@ -12,15 +16,11 @@ public:
     CellType getType() const;
     void setType(CellType);
 
-    void changePheromone(double);
-    double getPheromone() const;
-
-    void setHomeSmell(double);
-    double getHomeSmell() const;
+    void changePheromone(PheromoneType, double);
+    double getPheromone(PheromoneType) const;
 private:
     CellType type_;
-    double pheromone_ = 0;
-    double homeSmell_ = 0;
+    double pheromone_[PHEROMONE_TYPE_COUNT] = {};
 };
 
 

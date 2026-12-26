@@ -31,8 +31,7 @@ private:
     bool followingTrail_ = false;
     int wallSide_ = 1;    // which way the ant turned at the last wall, 1 or -1
     int wallMemory_ = 0;  // how many steps it keeps to that side
-    double homeSmell_ = MAX_PHEROMONE; // left while searching, weaker with every step from the home
-    double pheromoneAmount_ = 0;
+    double homeSmell_; // left while searching, weaker with every step from the home
 
     // One step in each state
     void searchFood();

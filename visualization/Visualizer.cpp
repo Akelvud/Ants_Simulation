@@ -75,8 +75,8 @@ void Visualizer::setTitle(const std::string& title) {
 }
 
 void Visualizer::drawPheromone(const Map& map) {
-    for (const Position& position : map.getPheromoneCells()) {
-        setColor(pheromoneColor(map.getPheromone(position.x, position.y)));
+    for (const Position& position : map.getPheromoneCells(PheromoneType::FOOD)) {
+        setColor(pheromoneColor(map.getPheromone(PheromoneType::FOOD, position.x, position.y)));
         SDL_RenderDrawPoint(renderer_, position.x, position.y);
     }
 }

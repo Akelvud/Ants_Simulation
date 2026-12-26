@@ -14,7 +14,7 @@ namespace {
     const int MAX_WALL_LENGTH = 180;
     const int HOME_CLEARANCE = 40; // no walls closer to the home than this
 
-    const double HOME_SMELL_EVAPORATION = 0.003; // per tick, has to be less than HOME_SMELL_FADING of ants
+    const double MIN_PHEROMONE = 0.01; // weaker pheromone disappears completely
 }
 
 bool operator<(const Position& a, const Position& b) {
@@ -111,37 +111,28 @@ void Map::deleteFood(int x, int y) {
     }
 }
 
-void Map::addPheromone(int x, int y, double amount) {
+void Map::addPheromone(PheromoneType type, int x, int y, double amount) {
     if (!isInside(x, y)) return;
-    cells_[x][y].changePheromone(amount);
-    pheromoneCells_.insert({x, y});
+    cells_[x][y].changePheromone(type, amount);
+    pheromoneCells_[int(type)].insert({x, y});
 }
 
-void Map::evaporatePheromone(double amount) {
-    homeSmellEvaporated_ += HOME_SMELL_EVAPORATION;
-
-    for (auto it = pheromoneCells_.begin(); it != pheromoneCells_.end();) {
+void Map::evaporatePheromone(PheromoneType type, double share) {
+    std::set<Position>& positions = pheromoneCells_[int(type)];
+    for (auto it = positions.begin(); it != positions.end();) {
         MapCell& cell = cells_[it->x][it->y];
-        cell.changePheromone(-amount);
-        if (cell.getPheromone() == 0) {
-            it = pheromoneCells_.erase(it);
+        cell.changePheromone(type, -cell.getPheromone(type) * share);
+        if (cell.getPheromone(type) < MIN_PHEROMONE) {
+            cell.changePheromone(type, -cell.getPheromone(type));
+            it = positions.erase(it);
         } else {
             ++it;
         }
     }
 }
 
-double Map::getPheromone(int x, int y) const {
-    return isInside(x, y) ? cells_[x][y].getPheromone() : 0;
-}
-
-void Map::leaveHomeSmell(int x, int y, double amount) {
-    if (!isInside(x, y) || amount <= getHomeSmell(x, y)) return;
-    cells_[x][y].setHomeSmell(amount + homeSmellEvaporated_);
-}
-
-double Map::getHomeSmell(int x, int y) const {
-    return isInside(x, y) ? std::max(cells_[x][y].getHomeSmell() - homeSmellEvaporated_, 0.) : 0;
+double Map::getPheromone(PheromoneType type, int x, int y) const {
+    return isInside(x, y) ? cells_[x][y].getPheromone(type) : 0;
 }
 
 const std::set<Position>& Map::getHomeCells() const {
@@ -153,6 +144,6 @@ const std::set<Position>& Map::getFoodCells() const {
 const std::set<Position>& Map::getWallCells() const {
     return wallCells_;
 }
-const std::set<Position>& Map::getPheromoneCells() const {
-    return pheromoneCells_;
+const std::set<Position>& Map::getPheromoneCells(PheromoneType type) const {
+    return pheromoneCells_[int(type)];
 }

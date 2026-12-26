@@ -23,11 +23,10 @@ namespace {
     const double LEAVE_WALL_CHANCE = 0.03; // per touch, otherwise ants would walk along walls forever
     const double LEAVE_WALL_ANGLE = 90.;
 
-    const double MAX_DEPOSIT = 6.;         // pheromone left right after finding food
-    const double MIN_DEPOSIT = 4.;         // has to last until the ant gets home and others come back along the trail
-    const double DEPOSIT_DECREASE = 0.02;  // per step
+    const double PHEROMONE_DEPOSIT = 2.;   // per step, has to last until the ant gets home and others come back along the trail
 
-    const double HOME_SMELL_FADING = 0.01; // per step
+    // Share per step. Has to be more than the evaporation per tick, otherwise the smell would grow away from the home.
+    const double HOME_SMELL_FADING = 0.005;
 
     // floor, because a cast would turn -0.5 into 0
     int toCell(double coordinate) {
@@ -93,7 +92,7 @@ namespace {
     }
 }
 
-Ant::Ant(int x, int y, Map* map) : map_(map), x_(x), y_(y) {
+Ant::Ant(int x, int y, Map* map) : map_(map), x_(x), y_(y), homeSmell_(PHEROMONE_DEPOSIT) {
     chooseDirection();
 }
 
@@ -130,14 +129,18 @@ void Ant::leaveWall() {
 
 void Ant::searchFood() {
     adjustDirection();
+
+    int previousX = getX();
+    int previousY = getY();
     stepForward();
-    leaveHomeSmell();
+    // A diagonal step may end in the same cell, it should not get pheromone twice
+    if (getX() != previousX || getY() != previousY) leaveHomeSmell();
 
     CellType cell = currentCell();
     if (cell == CellType::FOOD) {
         pickUpFood();
     } else if (cell == CellType::HOME) {
-        homeSmell_ = MAX_PHEROMONE;
+        homeSmell_ = PHEROMONE_DEPOSIT;
         if (leftHome_) chooseDirection();
     } else {
         leftHome_ = true;
@@ -233,25 +236,23 @@ void Ant::stepForward() {
 void Ant::pickUpFood() {
     map_->deleteFood(getX(), getY());
     state_ = State::RETURNING;
-    pheromoneAmount_ = MAX_DEPOSIT;
     direction_ += 180.;
 }
 
 void Ant::enterHome() {
     state_ = State::SEARCHING;
-    homeSmell_ = MAX_PHEROMONE;
+    homeSmell_ = PHEROMONE_DEPOSIT;
     leftHome_ = false;
     chooseDirection();
 }
 
 void Ant::leavePheromone() {
-    map_->addPheromone(getX(), getY(), pheromoneAmount_);
-    pheromoneAmount_ = std::max(pheromoneAmount_ - DEPOSIT_DECREASE, MIN_DEPOSIT);
+    map_->addPheromone(PheromoneType::FOOD, getX(), getY(), PHEROMONE_DEPOSIT);
 }
 
 void Ant::leaveHomeSmell() {
-    homeSmell_ -= HOME_SMELL_FADING;
-    map_->leaveHomeSmell(getX(), getY(), homeSmell_);
+    map_->addPheromone(PheromoneType::HOME, getX(), getY(), homeSmell_);
+    homeSmell_ -= homeSmell_ * HOME_SMELL_FADING;
 }
 
 CellType Ant::currentCell() const {
@@ -287,7 +288,7 @@ bool Ant::findNearest(CellType type, Vector& offset) const {
 Vector Ant::sumAttraction() const {
     Vector sum = {0, 0};
     forEachCellInSight([&](int x, int y, int dx, int dy) {
-        double attraction = map_->getPheromone(x, y);
+        double attraction = map_->getPheromone(PheromoneType::FOOD, x, y);
         if (map_->getCellType(x, y) == CellType::FOOD) attraction += FOOD_ATTRACTION;
         if (attraction == 0) return;
 
@@ -304,7 +305,7 @@ Vector Ant::sumTrailAhead() const {
 
     Vector sum = {0, 0};
     forEachCellInSight([&](int x, int y, int dx, int dy) {
-        double pheromone = map_->getPheromone(x, y);
+        double pheromone = map_->getPheromone(PheromoneType::FOOD, x, y);
         if (pheromone == 0) return;
         if (angleBetween(currentAngle, toAngle({double(dx), double(dy)})) > TRAIL_SECTOR) return;
 
@@ -318,11 +319,11 @@ Vector Ant::sumTrailAhead() const {
 // Writes the offset to the strongest smell of the home in front of the ant, if it is stronger than here
 bool Ant::findHomeSmellAhead(Vector& offset) const {
     double currentAngle = toAngle(toUnitVector(direction_)); // to the range of atan2
-    double strongest = map_->getHomeSmell(getX(), getY());
+    double strongest = map_->getPheromone(PheromoneType::HOME, getX(), getY());
     bool found = false;
 
     forEachCellInSight([&](int x, int y, int dx, int dy) {
-        double smell = map_->getHomeSmell(x, y);
+        double smell = map_->getPheromone(PheromoneType::HOME, x, y);
         if (smell <= strongest) return;
         if (angleBetween(currentAngle, toAngle({double(dx), double(dy)})) > TRAIL_SECTOR) return;
 
