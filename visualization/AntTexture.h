@@ -3,13 +3,11 @@
 
 #include <SDL.h>
 
-// Size of an ant on the screen, in pixels
-const int ANT_LENGTH = 8;
-const int ANT_WIDTH = 6;
+#include "../Settings.h"
 
 // Draws an ant facing right, returns NULL on error.
 // The outline separates ants that overlap each other.
-SDL_Texture* createAntTexture(SDL_Renderer*, const SDL_Color& body, const SDL_Color& limbs, const SDL_Color& outline);
+SDL_Texture* createAntTexture(SDL_Renderer*, const Settings&);
 
 
 #endif //ANTS_SIMULATION_ANTTEXTURE_H

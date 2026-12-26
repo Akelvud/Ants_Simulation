@@ -8,15 +8,13 @@ enum class CellType { EMPTY, HOME, FOOD, WALL };
 enum class PheromoneType { FOOD, HOME };
 const int PHEROMONE_TYPE_COUNT = 2;
 
-const double MAX_PHEROMONE = 10.;
-
 class MapCell {
 public:
     MapCell();
     CellType getType() const { return type_; }
     void setType(CellType);
 
-    void changePheromone(PheromoneType, double);
+    void setPheromone(PheromoneType, double);
     double getPheromone(PheromoneType type) const { return pheromone_[int(type)]; }
 private:
     CellType type_;

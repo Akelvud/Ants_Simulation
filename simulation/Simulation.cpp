@@ -4,30 +4,23 @@
 #include <cstdlib>
 
 namespace {
-    const int WALL_BRUSH_RADIUS = 4;
-    const int FOOD_BRUSH_RADIUS = 5;
-    const int ERASER_RADIUS = 10;
-
-    int brushRadius(CellType type) {
-        if (type == CellType::WALL) return WALL_BRUSH_RADIUS;
-        if (type == CellType::FOOD) return FOOD_BRUSH_RADIUS;
-        return ERASER_RADIUS;
+    int brushRadius(const Settings& settings, CellType type) {
+        if (type == CellType::WALL) return settings.wallBrushRadius;
+        if (type == CellType::FOOD) return settings.foodBrushRadius;
+        return settings.eraserRadius;
     }
 }
 
-Simulation::Simulation(const SimulationConfig& config)
-    : foodPheromoneEvaporation_(config.foodPheromoneEvaporation),
-      homePheromoneEvaporation_(config.homePheromoneEvaporation),
-      map_(config.width, config.height) {
-    ants_.reserve(config.antCount);
-    for (int i = 0; i < config.antCount; i++) {
-        ants_.push_back(Ant(config.width / 2, config.height / 2, &map_));
+Simulation::Simulation(const Settings* settings) : settings_(settings), map_(settings) {
+    ants_.reserve(settings_->antCount);
+    for (int i = 0; i < settings_->antCount; i++) {
+        ants_.push_back(Ant(settings_->width / 2, settings_->height / 2, &map_, settings_));
     }
 }
 
 void Simulation::update() {
-    map_.evaporatePheromone(PheromoneType::FOOD, foodPheromoneEvaporation_);
-    map_.evaporatePheromone(PheromoneType::HOME, homePheromoneEvaporation_);
+    map_.evaporatePheromone(PheromoneType::FOOD, settings_->foodPheromoneEvaporation);
+    map_.evaporatePheromone(PheromoneType::HOME, settings_->homePheromoneEvaporation);
 
     for (Ant& ant : ants_) {
         ant.move();
@@ -35,7 +28,7 @@ void Simulation::update() {
 }
 
 void Simulation::paint(const Position& from, const Position& to, CellType type) {
-    int radius = brushRadius(type);
+    int radius = brushRadius(*settings_, type);
     int dx = to.x - from.x;
     int dy = to.y - from.y;
     int steps = std::max(1, std::max(std::abs(dx), std::abs(dy)));

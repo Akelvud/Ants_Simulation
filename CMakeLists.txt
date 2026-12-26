@@ -21,6 +21,7 @@ link_directories(${SDL2_LIB_DIR})
 
 add_executable(Ants_Simulation WIN32
         main.cpp
+        Settings.h
         app/Application.cpp app/Application.h
         app/SimulationClock.cpp app/SimulationClock.h
         simulation/Simulation.cpp simulation/Simulation.h

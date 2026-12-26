@@ -2,16 +2,18 @@
 #define ANTS_SIMULATION_APPLICATION_H
 
 #include "SimulationClock.h"
+#include "../Settings.h"
 #include "../simulation/Simulation.h"
 #include "../visualization/Visualizer.h"
 
 // Controller: handles input and connects the simulation with its view
 class Application {
 public:
-    explicit Application(const SimulationConfig&);
+    explicit Application(const Settings&);
 
     int run();
 private:
+    const Settings settings_; // first, everything below keeps a pointer to it
     Simulation simulation_;
     Visualizer visualizer_;
     SimulationClock clock_;

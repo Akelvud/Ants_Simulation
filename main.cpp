@@ -7,6 +7,6 @@
 int main(int argc, char** argv) {
     srand(time(NULL));
 
-    Application app{SimulationConfig()};
+    Application app{Settings()};
     return app.run();
 }

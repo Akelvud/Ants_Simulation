@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "MapCell.h"
+#include "../Settings.h"
 
 struct Position {
     int x;
@@ -16,7 +17,7 @@ bool operator<(const Position&, const Position&);
 
 class Map {
 public:
-    Map(int, int);
+    explicit Map(const Settings*); // the settings have to outlive the map
 
     // Called for every cell an ant sees, so they are defined here to be inlined
     const MapCell* findCell(int x, int y) const { // nullptr outside the map
@@ -44,6 +45,7 @@ public:
     const std::set<Position>& getWallCells() const;
     const std::vector<Position>& getPheromoneCells(PheromoneType) const; // in no particular order
 private:
+    const Settings* settings_;
     int width_;
     int height_;
     std::vector<MapCell> cells_; // row by row

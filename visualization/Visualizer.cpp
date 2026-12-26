@@ -6,39 +6,23 @@
 #include "AntTexture.h"
 
 namespace {
-    const SDL_Color BACKGROUND_COLOR = {30, 33, 38, 255};
-    const SDL_Color ANT_COLOR = {245, 245, 245, 255};
-    const SDL_Color ANT_LIMB_COLOR = {155, 156, 158, 255};
-    const SDL_Color FOOD_COLOR = {163, 217, 119, 255};
-    const SDL_Color HOME_COLOR = {77, 163, 255, 255};
-    const SDL_Color WALL_COLOR = {90, 97, 108, 255};
-    const SDL_Color PHEROMONE_COLOR = {255, 138, 61, 255};
-
-    // Drawn larger than on the map to be visible, in pixels, odd to stay centered
-    const int HOME_CELL_SIZE = 7;
-
     // Same format as the map texture, ARGB8888
-    Uint32 toPixel(const SDL_Color& color) {
-        return Uint32(color.a) << 24 | Uint32(color.r) << 16 | Uint32(color.g) << 8 | Uint32(color.b);
+    Uint32 toPixel(const Color& color) {
+        return Uint32(255) << 24 | Uint32(color.r) << 16 | Uint32(color.g) << 8 | Uint32(color.b);
     }
 
     // share: 0 is from, 1 is to
-    SDL_Color mix(const SDL_Color& from, const SDL_Color& to, double share) {
+    Color mix(const Color& from, const Color& to, double share) {
         return {
             Uint8(from.r + (to.r - from.r) * share),
             Uint8(from.g + (to.g - from.g) * share),
-            Uint8(from.b + (to.b - from.b) * share),
-            255
+            Uint8(from.b + (to.b - from.b) * share)
         };
-    }
-
-    SDL_Color pheromoneColor(double pheromone) {
-        // The square root makes weak trails easier to see
-        return mix(BACKGROUND_COLOR, PHEROMONE_COLOR, std::sqrt(pheromone / MAX_PHEROMONE));
     }
 }
 
-Visualizer::Visualizer(int width, int height) : width_(width), height_(height), pixels_(width * height) {}
+Visualizer::Visualizer(const Settings* settings)
+    : settings_(settings), width_(settings->width), height_(settings->height), pixels_(width_ * height_) {}
 
 Visualizer::~Visualizer() {
     if (mapTexture_ != NULL) SDL_DestroyTexture(mapTexture_);
@@ -60,7 +44,7 @@ bool Visualizer::init() {
     mapTexture_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, width_, height_);
     if (mapTexture_ == NULL) return false;
 
-    antTexture_ = createAntTexture(renderer_, ANT_COLOR, ANT_LIMB_COLOR, BACKGROUND_COLOR);
+    antTexture_ = createAntTexture(renderer_, *settings_);
     return antTexture_ != NULL;
 }
 
@@ -81,17 +65,19 @@ void Visualizer::setTitle(const std::string& title) {
 
 // Pheromone, food and walls are collected in memory and sent to SDL as one picture
 void Visualizer::drawMap(const Map& map) {
-    std::fill(pixels_.begin(), pixels_.end(), toPixel(BACKGROUND_COLOR));
+    std::fill(pixels_.begin(), pixels_.end(), toPixel(settings_->backgroundColor));
 
     for (const Position& position : map.getPheromoneCells(PheromoneType::FOOD)) {
         double pheromone = map.getPheromone(PheromoneType::FOOD, position.x, position.y);
-        setPixel(position, toPixel(pheromoneColor(pheromone)));
+        // The square root makes weak trails easier to see
+        double share = std::sqrt(pheromone / settings_->maxPheromone);
+        setPixel(position, toPixel(mix(settings_->backgroundColor, settings_->pheromoneColor, share)));
     }
     for (const Position& position : map.getFoodCells()) {
-        setPixel(position, toPixel(FOOD_COLOR));
+        setPixel(position, toPixel(settings_->foodColor));
     }
     for (const Position& position : map.getWallCells()) {
-        setPixel(position, toPixel(WALL_COLOR));
+        setPixel(position, toPixel(settings_->wallColor));
     }
 
     SDL_UpdateTexture(mapTexture_, NULL, pixels_.data(), width_ * sizeof(Uint32));
@@ -106,19 +92,20 @@ void Visualizer::drawAnts(const std::vector<Ant>& ants) {
     for (const Ant& ant : ants) {
         // Fractional coordinates, otherwise ants would jump from pixel to pixel
         SDL_FRect place = {
-            float(ant.getExactX() - ANT_LENGTH / 2.),
-            float(ant.getExactY() - ANT_WIDTH / 2.),
-            float(ANT_LENGTH),
-            float(ANT_WIDTH)
+            float(ant.getExactX() - settings_->antLength / 2.),
+            float(ant.getExactY() - settings_->antWidth / 2.),
+            float(settings_->antLength),
+            float(settings_->antWidth)
         };
         SDL_RenderCopyExF(renderer_, antTexture_, NULL, &place, ant.getSmoothDirection(), NULL, SDL_FLIP_NONE);
     }
 }
 
 void Visualizer::drawHome(const Map& map) {
-    SDL_SetRenderDrawColor(renderer_, HOME_COLOR.r, HOME_COLOR.g, HOME_COLOR.b, HOME_COLOR.a);
+    const Color& color = settings_->homeColor;
+    SDL_SetRenderDrawColor(renderer_, color.r, color.g, color.b, 255);
     for (const Position& position : map.getHomeCells()) {
-        drawSquare(position.x, position.y, HOME_CELL_SIZE);
+        drawSquare(position.x, position.y, settings_->homeCellSize);
     }
 }
 

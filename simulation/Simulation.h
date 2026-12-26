@@ -3,21 +3,14 @@
 
 #include <vector>
 
+#include "../Settings.h"
 #include "../map/Map.h"
 #include "../objects/Ant.h"
-
-struct SimulationConfig {
-    int width = 900;
-    int height = 600;
-    int antCount = 100;
-    double foodPheromoneEvaporation = 0.008; // share lost per tick
-    double homePheromoneEvaporation = 0.001;
-};
 
 // Model: owns the map and the ants, knows nothing about drawing
 class Simulation {
 public:
-    explicit Simulation(const SimulationConfig&);
+    explicit Simulation(const Settings*); // the settings have to outlive the simulation
 
     // Ants keep a pointer to map_, so the simulation must stay in place
     Simulation(const Simulation&) = delete;
@@ -31,8 +24,7 @@ public:
     const Map& getMap() const;
     const std::vector<Ant>& getAnts() const;
 private:
-    double foodPheromoneEvaporation_;
-    double homePheromoneEvaporation_;
+    const Settings* settings_;
     Map map_;
     std::vector<Ant> ants_;
 };

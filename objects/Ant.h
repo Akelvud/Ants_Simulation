@@ -2,6 +2,7 @@
 #define ANTS_SIMULATION_ANT_H
 
 #include <vector>
+#include "../Settings.h"
 #include "../map/Map.h"
 
 struct Vector {
@@ -11,7 +12,7 @@ struct Vector {
 
 class Ant {
 public:
-    Ant(int, int, Map*);
+    Ant(int, int, Map*, const Settings*);
     int getX() const;
     int getY() const;
 
@@ -27,6 +28,7 @@ private:
     enum class State { SEARCHING, RETURNING };
 
     Map* map_;
+    const Settings* settings_;
     double x_;
     double y_;
     double direction_ = 0; // degrees

@@ -5,12 +5,13 @@
 #include <string>
 #include <vector>
 
+#include "../Settings.h"
 #include "../simulation/Simulation.h"
 
 // View: draws the current state of the simulation and never changes it
 class Visualizer {
 public:
-    Visualizer(int, int);
+    explicit Visualizer(const Settings*); // the settings have to outlive the visualizer
     ~Visualizer();
 
     Visualizer(const Visualizer&) = delete;
@@ -20,6 +21,7 @@ public:
     void draw(const Simulation&);
     void setTitle(const std::string&);
 private:
+    const Settings* settings_;
     int width_;
     int height_;
 

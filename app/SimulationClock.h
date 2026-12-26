@@ -1,9 +1,13 @@
 #ifndef ANTS_SIMULATION_SIMULATIONCLOCK_H
 #define ANTS_SIMULATION_SIMULATIONCLOCK_H
 
+#include "../Settings.h"
+
 // Converts real time into simulation ticks, so the speed does not depend on FPS
 class SimulationClock {
 public:
+    explicit SimulationClock(const Settings*); // the settings have to outlive the clock
+
     void togglePause();
     void speedUp();
     void slowDown();
@@ -15,10 +19,11 @@ public:
     int advance(double);
 
     // Speed at which this many ticks take this many seconds
-    static double toSpeed(int ticks, double seconds);
+    double toSpeed(int ticks, double seconds) const;
 private:
+    const Settings* settings_;
     bool paused_ = false;
-    int speedIndex_ = 2; // x1
+    double speed_;
     double pendingTicks_ = 0;
 };
 

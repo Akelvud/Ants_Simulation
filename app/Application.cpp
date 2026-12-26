@@ -1,21 +1,26 @@
 #include "Application.h"
 
+#include <cassert>
 #include <iomanip>
 #include <sstream>
 
 namespace {
-    // If the computer is too slow for the chosen speed, the simulation slows down but the window stays responsive
-    const double MAX_UPDATE_TIME = 0.03; // seconds per frame
-
-    const double SPEED_MEASURE_TIME = 1.; // seconds, the real speed in the title is updated this often
-
     double secondsSince(Uint64 start) {
         return double(SDL_GetPerformanceCounter() - start) / SDL_GetPerformanceFrequency();
     }
+
+    // Stops a Debug build if related settings contradict each other
+    const Settings& checked(const Settings& settings) {
+        assert(settings.homeSmellLeadsHome());
+        assert(settings.pheromoneLimitsAreOrdered());
+        assert(settings.wallLengthsAreOrdered());
+        assert(settings.speedsAreOrdered());
+        return settings;
+    }
 }
 
-Application::Application(const SimulationConfig& config)
-    : simulation_(config), visualizer_(config.width, config.height) {}
+Application::Application(const Settings& settings)
+    : settings_(checked(settings)), simulation_(&settings_), visualizer_(&settings_), clock_(&settings_) {}
 
 int Application::run() {
     if (!visualizer_.init()) {
@@ -92,7 +97,7 @@ void Application::updateSimulation(double elapsed) {
     for (int ticks = clock_.advance(elapsed); ticks > 0; ticks--) {
         simulation_.update();
         measuredTicks_++;
-        if (secondsSince(start) > MAX_UPDATE_TIME) break;
+        if (secondsSince(start) > settings_.maxUpdateTime) break;
     }
 }
 
@@ -100,9 +105,9 @@ void Application::measureSpeed(double elapsed) {
     if (clock_.isPaused()) return;
 
     measuredTime_ += elapsed;
-    if (measuredTime_ < SPEED_MEASURE_TIME) return;
+    if (measuredTime_ < settings_.speedMeasureTime) return;
 
-    double speed = SimulationClock::toSpeed(measuredTicks_, measuredTime_);
+    double speed = clock_.toSpeed(measuredTicks_, measuredTime_);
     restartMeasuring();
     realSpeed_ = speed;
     updateTitle();

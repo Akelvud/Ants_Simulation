@@ -3,56 +3,44 @@
 #include <algorithm>
 #include <cstdlib>
 
-namespace {
-    const int HOME_RADIUS = 1;
-    const int FOOD_RADIUS = 10;
-    const int FOOD_SOURCE_COUNT = 10;
-
-    const int WALL_COUNT = 8;
-    const int WALL_THICKNESS = 8;
-    const int MIN_WALL_LENGTH = 60;
-    const int MAX_WALL_LENGTH = 180;
-    const int HOME_CLEARANCE = 40; // no walls closer to the home than this
-
-    const double MIN_PHEROMONE = 0.01; // weaker pheromone disappears completely
-}
-
 bool operator<(const Position& a, const Position& b) {
     return a.x != b.x ? a.x < b.x : a.y < b.y;
 }
 
-Map::Map(int width, int height)
-    : width_(width), height_(height), cells_(width * height) {
+Map::Map(const Settings* settings)
+    : settings_(settings), width_(settings->width), height_(settings->height), cells_(width_ * height_) {
     placeHome();
     placeFood();
     placeWalls();
 }
 
 void Map::placeHome() {
-    fillCircle(width_ / 2, height_ / 2, HOME_RADIUS, CellType::HOME);
+    fillCircle(width_ / 2, height_ / 2, settings_->homeRadius, CellType::HOME);
 }
 
 void Map::placeFood() {
-    for (int i = 0; i < FOOD_SOURCE_COUNT; i++) {
+    for (int i = 0; i < settings_->foodSourceCount; i++) {
         int x = rand() % width_;
         int y = rand() % height_;
-        fillCircle(x, y, FOOD_RADIUS, CellType::FOOD);
+        fillCircle(x, y, settings_->foodRadius, CellType::FOOD);
     }
 }
 
 // Random horizontal and vertical walls. They do not replace food.
 void Map::placeWalls() {
-    for (int i = 0; i < WALL_COUNT; i++) {
-        int length = MIN_WALL_LENGTH + rand() % (MAX_WALL_LENGTH - MIN_WALL_LENGTH + 1);
+    for (int i = 0; i < settings_->wallCount; i++) {
+        int lengthRange = settings_->maxWallLength - settings_->minWallLength;
+        int length = settings_->minWallLength + rand() % (lengthRange + 1);
         bool horizontal = rand() % 2 == 0;
-        int wallWidth = horizontal ? length : WALL_THICKNESS;
-        int wallHeight = horizontal ? WALL_THICKNESS : length;
+        int wallWidth = horizontal ? length : settings_->wallThickness;
+        int wallHeight = horizontal ? settings_->wallThickness : length;
         int left = rand() % width_;
         int top = rand() % height_;
 
         for (int x = left; x < left + wallWidth; x++) {
             for (int y = top; y < top + wallHeight; y++) {
-                bool nearHome = std::abs(x - width_ / 2) < HOME_CLEARANCE && std::abs(y - height_ / 2) < HOME_CLEARANCE;
+                bool nearHome = std::abs(x - width_ / 2) < settings_->homeClearance
+                    && std::abs(y - height_ / 2) < settings_->homeClearance;
                 if (!nearHome && getCellType(x, y) == CellType::EMPTY) {
                     setCellType(x, y, CellType::WALL);
                 }
@@ -106,7 +94,7 @@ void Map::addPheromone(PheromoneType type, int x, int y, double amount) {
     if (!isInside(x, y)) return;
     MapCell& cell = cellAt(x, y);
     bool wasEmpty = cell.getPheromone(type) == 0;
-    cell.changePheromone(type, amount);
+    cell.setPheromone(type, std::min(cell.getPheromone(type) + amount, settings_->maxPheromone));
     // Cells with pheromone are already in the list
     if (wasEmpty && cell.getPheromone(type) > 0) pheromoneCells_[int(type)].push_back({x, y});
 }
@@ -115,9 +103,9 @@ void Map::evaporatePheromone(PheromoneType type, double share) {
     std::vector<Position>& positions = pheromoneCells_[int(type)];
     for (size_t i = 0; i < positions.size();) {
         MapCell& cell = cellAt(positions[i].x, positions[i].y);
-        cell.changePheromone(type, -cell.getPheromone(type) * share);
-        if (cell.getPheromone(type) < MIN_PHEROMONE) {
-            cell.changePheromone(type, -cell.getPheromone(type));
+        cell.setPheromone(type, cell.getPheromone(type) * (1 - share));
+        if (cell.getPheromone(type) < settings_->minPheromone) {
+            cell.setPheromone(type, 0);
             // The order does not matter, so the last cell takes the free place
             positions[i] = positions.back();
             positions.pop_back();

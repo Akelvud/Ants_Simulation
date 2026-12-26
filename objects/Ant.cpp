@@ -3,32 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <map>
 #include <vector>
 
 namespace {
     const double PI = 3.14159265;
-
-    const int SIGHT_RADIUS = 30;
-    const double TRAIL_SECTOR = 60.;       // the ant smells pheromone within this angle from its direction
-    const double FOOD_ATTRACTION = 100.;
-    const double INITIAL_IMPULSE = 2.;     // weight of the random direction when leaving home
-
-    const double WANDER_ANGLE = 30.;       // random deviation of every step
-    const double SEARCH_TURN_ANGLE = 10.;  // random change of the course when there is nothing to follow
-    const double TRAIL_NOISE_ANGLE = 10.;  // random deviation when following a trail
-    const double LOST_TRAIL_ANGLE = 45.;   // random turn after losing a trail
-
-    const double DIRECTION_SMOOTHING = 0.2; // share of the turn shown per step, 1 shows all the noise
-
-    const int WALL_TURN = 15;              // the ant looks for a way around a wall in steps of this angle
-    const int WALL_MEMORY = 40;            // steps during which the ant keeps turning to the same side
-    const double LEAVE_WALL_CHANCE = 0.03; // per touch, otherwise ants would walk along walls forever
-    const double LEAVE_WALL_ANGLE = 90.;
-
-    const double PHEROMONE_DEPOSIT = 2.;   // per step, has to last until the ant gets home and others come back along the trail
-
-    // Share per step. Has to be more than the evaporation per tick, otherwise the smell would grow away from the home.
-    const double HOME_SMELL_FADING = 0.005;
 
     // floor, because a cast would turn -0.5 into 0
     int toCell(double coordinate) {
@@ -63,16 +42,16 @@ namespace {
         double angle; // degrees, direction from the ant
     };
 
-    // All cells in sight, from the nearest ring to the farthest. Built once, so that ants do not repeat the math.
-    std::vector<SightCell> buildSight() {
-        const int side = 2 * SIGHT_RADIUS + 1;
+    // All cells in sight, from the nearest ring to the farthest
+    std::vector<SightCell> buildSight(int radius) {
+        const int side = 2 * radius + 1;
         std::vector<int> indexes(side * side, -1);
         auto indexOf = [&](int dx, int dy) -> int& {
-            return indexes[(dx + SIGHT_RADIUS) * side + dy + SIGHT_RADIUS];
+            return indexes[(dx + radius) * side + dy + radius];
         };
 
         std::vector<SightCell> cells;
-        for (int ring = 1; ring <= SIGHT_RADIUS; ring++) {
+        for (int ring = 1; ring <= radius; ring++) {
             for (int dx = -ring; dx <= ring; dx++) {
                 for (int dy = -ring; dy <= ring; dy++) {
                     if (std::max(std::abs(dx), std::abs(dy)) != ring) continue;
@@ -88,7 +67,13 @@ namespace {
         return cells;
     }
 
-    const std::vector<SightCell> SIGHT = buildSight();
+    // Built once per radius, so that ants do not repeat the math
+    const std::vector<SightCell>& getSight(int radius) {
+        static std::map<int, std::vector<SightCell>> sights;
+        std::vector<SightCell>& sight = sights[radius];
+        if (sight.empty()) sight = buildSight(radius);
+        return sight;
+    }
 
     double angleBetween(double a, double b) {
         double smaller = std::min(a, b);
@@ -97,7 +82,8 @@ namespace {
     }
 }
 
-Ant::Ant(int x, int y, Map* map) : map_(map), x_(x), y_(y), homeSmell_(PHEROMONE_DEPOSIT) {
+Ant::Ant(int x, int y, Map* map, const Settings* settings)
+    : map_(map), settings_(settings), x_(x), y_(y), homeSmell_(settings->pheromoneDeposit) {
     chooseDirection();
     smoothDirection_ = direction_;
 }
@@ -149,7 +135,7 @@ void Ant::searchFood() {
     if (cell == CellType::FOOD) {
         pickUpFood();
     } else if (cell == CellType::HOME) {
-        homeSmell_ = PHEROMONE_DEPOSIT;
+        homeSmell_ = settings_->pheromoneDeposit;
         if (leftHome_) chooseDirection(); // once per visit
         leftHome_ = false;
     } else {
@@ -178,8 +164,8 @@ void Ant::chooseDirection() {
 
     Vector impulse = toUnitVector(360. * randomFraction());
     Vector attraction = sumAttraction();
-    direction_ = toAngle({INITIAL_IMPULSE * impulse.x + attraction.x,
-                          INITIAL_IMPULSE * impulse.y + attraction.y});
+    direction_ = toAngle({settings_->initialImpulse * impulse.x + attraction.x,
+                          settings_->initialImpulse * impulse.y + attraction.y});
 }
 
 // Goes to the nearest goal in sight or follows the trail that leads to it
@@ -187,15 +173,15 @@ void Ant::adjustDirection(CellType goal, PheromoneType trail) {
     Vector target = findTarget(goal, trail);
     if (target.x == 0 && target.y == 0) {
         if (followingTrail_) {
-            direction_ += LOST_TRAIL_ANGLE * randomSignedFraction();
+            direction_ += settings_->lostTrailAngle * randomSignedFraction();
             followingTrail_ = false;
         }
-        direction_ += SEARCH_TURN_ANGLE * randomSignedFraction();
+        direction_ += settings_->searchTurnAngle * randomSignedFraction();
         return;
     }
 
     followingTrail_ = true;
-    direction_ = toAngle(target) + TRAIL_NOISE_ANGLE * randomSignedFraction();
+    direction_ = toAngle(target) + settings_->trailNoiseAngle * randomSignedFraction();
 }
 
 // Returns the free direction closest to the desired one. Next to a wall this makes the ant walk along it.
@@ -206,9 +192,9 @@ double Ant::avoidWalls(double desired) {
     // The side is kept for a while, otherwise the ant would dither in corners
     bool sideKnown = wallMemory_ > 0;
     if (!sideKnown) wallSide_ = rand() % 2 ? 1 : -1;
-    wallMemory_ = WALL_MEMORY;
+    wallMemory_ = settings_->wallMemory;
 
-    for (int turn = WALL_TURN; turn < 360; turn += WALL_TURN) {
+    for (int turn = settings_->wallTurn; turn < 360; turn += settings_->wallTurn) {
         double angle = desired + wallSide_ * turn;
         if (!sideKnown && !isFree(angle) && isFree(desired - wallSide_ * turn)) {
             wallSide_ = -wallSide_;
@@ -217,8 +203,8 @@ double Ant::avoidWalls(double desired) {
         if (!isFree(angle)) continue;
 
         direction_ = angle;
-        if (randomFraction() < LEAVE_WALL_CHANCE) {
-            direction_ += wallSide_ * LEAVE_WALL_ANGLE * randomFraction();
+        if (randomFraction() < settings_->leaveWallChance) {
+            direction_ += wallSide_ * settings_->leaveWallAngle * randomFraction();
         }
         return angle;
     }
@@ -226,7 +212,7 @@ double Ant::avoidWalls(double desired) {
 }
 
 void Ant::stepForward() {
-    double angle = avoidWalls(direction_ + WANDER_ANGLE * randomSignedFraction());
+    double angle = avoidWalls(direction_ + settings_->wanderAngle * randomSignedFraction());
     if (!isFree(angle)) return; // surrounded by walls
 
     Vector step = toUnitVector(angle);
@@ -243,23 +229,23 @@ void Ant::pickUpFood() {
 
 void Ant::enterHome() {
     state_ = State::SEARCHING;
-    homeSmell_ = PHEROMONE_DEPOSIT;
+    homeSmell_ = settings_->pheromoneDeposit;
     leftHome_ = false;
     chooseDirection();
 }
 
 void Ant::leavePheromone() {
-    map_->addPheromone(PheromoneType::FOOD, getX(), getY(), PHEROMONE_DEPOSIT);
+    map_->addPheromone(PheromoneType::FOOD, getX(), getY(), settings_->pheromoneDeposit);
 }
 
 void Ant::leaveHomeSmell() {
     map_->addPheromone(PheromoneType::HOME, getX(), getY(), homeSmell_);
-    homeSmell_ -= homeSmell_ * HOME_SMELL_FADING;
+    homeSmell_ -= homeSmell_ * settings_->homeSmellFading;
 }
 
 void Ant::updateSmoothDirection() {
     // The remainder is the shortest turn, from -180 to 180
-    smoothDirection_ += std::remainder(direction_ - smoothDirection_, 360.) * DIRECTION_SMOOTHING;
+    smoothDirection_ += std::remainder(direction_ - smoothDirection_, 360.) * settings_->directionSmoothing;
 }
 
 CellType Ant::currentCell() const {
@@ -281,7 +267,7 @@ Vector Ant::sumAttraction() const {
     Vector sum = {0, 0};
     forEachCellInSight([&](const MapCell& cell, const SightCell& sight) {
         double attraction = cell.getPheromone(PheromoneType::FOOD);
-        if (cell.getType() == CellType::FOOD) attraction += FOOD_ATTRACTION;
+        if (cell.getType() == CellType::FOOD) attraction += settings_->foodAttraction;
         if (attraction == 0) return;
 
         sum.x += sight.dx / sight.distance * attraction;
@@ -309,7 +295,7 @@ Vector Ant::findTarget(CellType goal, PheromoneType trail) const {
 
         double pheromone = cell.getPheromone(trail);
         if (pheromone == 0) return;
-        if (angleBetween(currentAngle, sight.angle) > TRAIL_SECTOR) return;
+        if (angleBetween(currentAngle, sight.angle) > settings_->trailSector) return;
 
         double pull = pheromone * sight.distance * sight.distance;
         pullSum.x += sight.dx / sight.distance * pull;
@@ -321,13 +307,13 @@ Vector Ant::findTarget(CellType goal, PheromoneType trail) const {
 // Calls action(mapCell, sightCell) for every cell in sight except the ant's own, cells behind walls are skipped
 template <typename Action>
 void Ant::forEachCellInSight(Action action) const {
-    static const int MAX_CELLS = (2 * SIGHT_RADIUS + 1) * (2 * SIGHT_RADIUS + 1);
-    bool blocked[MAX_CELLS];
+    const std::vector<SightCell>& cells = getSight(settings_->sightRadius);
+    std::vector<char> blocked(cells.size()); // not bool, which is packed into bits and slower
 
     int antX = getX();
     int antY = getY();
-    for (size_t i = 0; i < SIGHT.size(); i++) {
-        const SightCell& sight = SIGHT[i];
+    for (size_t i = 0; i < cells.size(); i++) {
+        const SightCell& sight = cells[i];
         blocked[i] = sight.previous != -1 && blocked[sight.previous];
         if (blocked[i]) continue;
 
