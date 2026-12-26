@@ -9,6 +9,7 @@ using namespace std;
 const int antCount = 100;
 const int width = 900;
 const int height = 600;
+const double pheromoneEvaporation = 0.01; // per tick
 
 int main(int32_t arhc, char ** argv) {
     srand(time(NULL));
@@ -87,8 +88,8 @@ int main(int32_t arhc, char ** argv) {
                 int x = pos.first;
                 int y = pos.second;
 
-                map->changePheromone(x, y, -0.05);
-                int p = map->getPheromone(x, y);
+                map->changePheromone(x, y, -pheromoneEvaporation);
+                double p = map->getPheromone(x, y);
                 if (p != 0) {
                     nFer.insert(pos);
                 }
