@@ -17,7 +17,7 @@ bool operator<(const Position&, const Position&);
 class Map {
 public:
     Map(int, int);
-    CellType getCellType(int, int) const;
+    CellType getCellType(int, int) const; // everything outside the map is a wall
     int getWidth() const;
     int getHeight() const;
 
@@ -28,6 +28,7 @@ public:
 
     const std::set<Position>& getHomeCells() const;
     const std::set<Position>& getFoodCells() const;
+    const std::set<Position>& getWallCells() const;
     const std::set<Position>& getPheromoneCells() const;
 private:
     int width_;
@@ -37,10 +38,12 @@ private:
     // Non-empty cells, so that nobody has to scan the whole map
     std::set<Position> homeCells_;
     std::set<Position> foodCells_;
+    std::set<Position> wallCells_;
     std::set<Position> pheromoneCells_;
 
     void placeHome();
     void placeFood();
+    void placeWalls();
     void fillCircle(int, int, int, CellType);
 
     bool isInside(int, int) const;

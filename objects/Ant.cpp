@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <vector>
 
 namespace {
     const double PI = 3.14159265;
@@ -15,6 +16,11 @@ namespace {
     const double WANDER_ANGLE = 30.;       // random deviation of every step
     const double TRAIL_NOISE_ANGLE = 10.;  // random deviation when following a trail
     const double LOST_TRAIL_ANGLE = 45.;   // random turn after losing a trail
+
+    const int WALL_TURN = 15;              // the ant looks for a way around a wall in steps of this angle
+    const int WALL_MEMORY = 40;            // steps during which the ant keeps turning to the same side
+    const double LEAVE_WALL_CHANCE = 0.03; // per touch, otherwise ants would walk along walls forever
+    const double LEAVE_WALL_ANGLE = 90.;
 
     const double MAX_DEPOSIT = 2.;         // pheromone left right after finding food
     const double MIN_DEPOSIT = 1.;
@@ -41,6 +47,38 @@ namespace {
     Vector toUnitVector(double angle) {
         return {cos(angle * PI / 180.), sin(angle * PI / 180.)};
     }
+
+    struct SightCell {
+        int dx;
+        int dy;
+        int previous; // index of the neighbour on the way to the ant, -1 if it is the ant's own cell
+    };
+
+    // All cells in sight, from the nearest ring to the farthest
+    std::vector<SightCell> buildSight() {
+        const int side = 2 * SIGHT_RADIUS + 1;
+        std::vector<int> indexes(side * side, -1);
+        auto indexOf = [&](int dx, int dy) -> int& {
+            return indexes[(dx + SIGHT_RADIUS) * side + dy + SIGHT_RADIUS];
+        };
+
+        std::vector<SightCell> cells;
+        for (int ring = 1; ring <= SIGHT_RADIUS; ring++) {
+            for (int dx = -ring; dx <= ring; dx++) {
+                for (int dy = -ring; dy <= ring; dy++) {
+                    if (std::max(std::abs(dx), std::abs(dy)) != ring) continue;
+
+                    double share = double(ring - 1) / ring;
+                    int previous = indexOf(int(std::lround(dx * share)), int(std::lround(dy * share)));
+                    indexOf(dx, dy) = int(cells.size());
+                    cells.push_back({dx, dy, previous});
+                }
+            }
+        }
+        return cells;
+    }
+
+    const std::vector<SightCell> SIGHT = buildSight();
 
     double angleBetween(double a, double b) {
         double smaller = std::min(a, b);
@@ -72,7 +110,6 @@ void Ant::move() {
 void Ant::searchFood() {
     adjustDirection();
     stepForward();
-    turnBackAtBorder();
     path_.push_back({x_, y_});
 
     CellType cell = currentCell();
@@ -86,8 +123,16 @@ void Ant::searchFood() {
     }
 }
 
+// Goes back along the walked path
 void Ant::returnHome() {
-    Vector next = nextStepHome();
+    Vector home;
+    if (findNearest(CellType::HOME, home)) {
+        takeShortcut(home);
+    }
+    faceTo(path_[path_.size() > LOOK_AHEAD_STEPS ? path_.size() - 1 - LOOK_AHEAD_STEPS : 0]);
+
+    Vector next = path_.back();
+    path_.pop_back();
     x_ = next.x;
     y_ = next.y;
     leavePheromone();
@@ -126,14 +171,31 @@ void Ant::adjustDirection() {
     direction_ = toAngle(target) + TRAIL_NOISE_ANGLE * randomSignedFraction();
 }
 
-void Ant::turnBackAtBorder() {
-    if (x_ < 0 || x_ >= map_->getWidth()) turnAround();
-    if (y_ < 0 || y_ >= map_->getHeight()) turnAround();
-}
+// Returns the free direction closest to the desired one. Next to a wall this makes the ant walk along it.
+double Ant::avoidWalls(double desired) {
+    if (wallMemory_ > 0) wallMemory_--;
+    if (isFree(desired)) return desired;
 
-void Ant::turnAround() {
-    direction_ += 180.;
-    if (direction_ >= 360.) direction_ -= 360.;
+    // The side is kept for a while, otherwise the ant would dither in corners
+    bool sideKnown = wallMemory_ > 0;
+    if (!sideKnown) wallSide_ = rand() % 2 ? 1 : -1;
+    wallMemory_ = WALL_MEMORY;
+
+    for (int turn = WALL_TURN; turn < 360; turn += WALL_TURN) {
+        double angle = desired + wallSide_ * turn;
+        if (!sideKnown && !isFree(angle) && isFree(desired - wallSide_ * turn)) {
+            wallSide_ = -wallSide_;
+            angle = desired + wallSide_ * turn;
+        }
+        if (!isFree(angle)) continue;
+
+        direction_ = angle;
+        if (randomFraction() < LEAVE_WALL_CHANCE) {
+            direction_ += wallSide_ * LEAVE_WALL_ANGLE * randomFraction();
+        }
+        return angle;
+    }
+    return desired;
 }
 
 void Ant::faceTo(const Vector& point) {
@@ -142,7 +204,10 @@ void Ant::faceTo(const Vector& point) {
 }
 
 void Ant::stepForward() {
-    Vector step = toUnitVector(direction_ + WANDER_ANGLE * randomSignedFraction());
+    double angle = avoidWalls(direction_ + WANDER_ANGLE * randomSignedFraction());
+    if (!isFree(angle)) return; // surrounded by walls
+
+    Vector step = toUnitVector(angle);
     x_ += step.x;
     y_ += step.y;
 }
@@ -165,24 +230,32 @@ void Ant::leavePheromone() {
     pheromoneAmount_ = std::max(pheromoneAmount_ - DEPOSIT_DECREASE, MIN_DEPOSIT);
 }
 
-// Goes straight to the home if it is in sight, otherwise back along the walked path
-Vector Ant::nextStepHome() {
-    Vector home;
-    if (findNearest(CellType::HOME, home)) {
-        direction_ = toAngle(home);
-        Vector step = toUnitVector(direction_);
-        return {x_ + step.x, y_ + step.y};
+// Replaces the rest of the path with a straight line to the given offset, if there are no walls on it
+void Ant::takeShortcut(const Vector& offset) {
+    int steps = int(std::ceil(std::hypot(offset.x, offset.y)));
+
+    std::vector<Vector> line;
+    for (int i = steps; i > 0; i--) {
+        Vector point = {x_ + offset.x * i / steps, y_ + offset.y * i / steps};
+        if (isWall(point.x, point.y)) return;
+        line.push_back(point);
     }
-
-    faceTo(path_[path_.size() > LOOK_AHEAD_STEPS ? path_.size() - 1 - LOOK_AHEAD_STEPS : 0]);
-
-    Vector previous = path_.back();
-    path_.pop_back();
-    return previous;
+    path_ = line;
 }
 
 CellType Ant::currentCell() const {
     return map_->getCellType(getX(), getY());
+}
+
+bool Ant::isWall(double x, double y) const {
+    // floor, because a cast would turn -0.5 into 0
+    return map_->getCellType(int(std::floor(x)), int(std::floor(y))) == CellType::WALL;
+}
+
+// Can the ant make a step in this direction
+bool Ant::isFree(double angle) const {
+    Vector step = toUnitVector(angle);
+    return !isWall(x_ + step.x, y_ + step.y);
 }
 
 // Writes the offset from the ant to the nearest cell of the given type
@@ -232,13 +305,18 @@ Vector Ant::sumTrailAhead() const {
     return sum;
 }
 
-// Calls action(x, y, dx, dy) for every cell in sight except the ant's own
+// Calls action(x, y, dx, dy) for every cell in sight except the ant's own, cells behind walls are skipped
 template <typename Action>
 void Ant::forEachCellInSight(Action action) const {
-    for (int dx = -SIGHT_RADIUS; dx <= SIGHT_RADIUS; dx++) {
-        for (int dy = -SIGHT_RADIUS; dy <= SIGHT_RADIUS; dy++) {
-            if (dx == 0 && dy == 0) continue;
-            action(getX() + dx, getY() + dy, dx, dy);
-        }
+    static const int MAX_CELLS = (2 * SIGHT_RADIUS + 1) * (2 * SIGHT_RADIUS + 1);
+    bool blocked[MAX_CELLS];
+
+    for (size_t i = 0; i < SIGHT.size(); i++) {
+        const SightCell& cell = SIGHT[i];
+        int x = getX() + cell.dx;
+        int y = getY() + cell.dy;
+
+        blocked[i] = (cell.previous != -1 && blocked[cell.previous]) || map_->getCellType(x, y) == CellType::WALL;
+        if (!blocked[i]) action(x, y, cell.dx, cell.dy);
     }
 }

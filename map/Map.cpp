@@ -6,6 +6,12 @@ namespace {
     const int HOME_RADIUS = 1;
     const int FOOD_RADIUS = 10;
     const int FOOD_SOURCE_COUNT = 10;
+
+    const int WALL_COUNT = 8;
+    const int WALL_THICKNESS = 8;
+    const int MIN_WALL_LENGTH = 60;
+    const int MAX_WALL_LENGTH = 180;
+    const int HOME_CLEARANCE = 40; // no walls closer to the home than this
 }
 
 bool operator<(const Position& a, const Position& b) {
@@ -16,6 +22,7 @@ Map::Map(int width, int height)
     : width_(width), height_(height), cells_(width, std::vector<MapCell>(height)) {
     placeHome();
     placeFood();
+    placeWalls();
 }
 
 void Map::placeHome() {
@@ -27,6 +34,27 @@ void Map::placeFood() {
         int x = rand() % width_;
         int y = rand() % height_;
         fillCircle(x, y, FOOD_RADIUS, CellType::FOOD);
+    }
+}
+
+// Random horizontal and vertical walls. They do not replace food.
+void Map::placeWalls() {
+    for (int i = 0; i < WALL_COUNT; i++) {
+        int length = MIN_WALL_LENGTH + rand() % (MAX_WALL_LENGTH - MIN_WALL_LENGTH + 1);
+        bool horizontal = rand() % 2 == 0;
+        int wallWidth = horizontal ? length : WALL_THICKNESS;
+        int wallHeight = horizontal ? WALL_THICKNESS : length;
+        int left = rand() % width_;
+        int top = rand() % height_;
+
+        for (int x = left; x < left + wallWidth; x++) {
+            for (int y = top; y < top + wallHeight; y++) {
+                bool nearHome = std::abs(x - width_ / 2) < HOME_CLEARANCE && std::abs(y - height_ / 2) < HOME_CLEARANCE;
+                if (!nearHome && getCellType(x, y) == CellType::EMPTY) {
+                    setCellType(x, y, CellType::WALL);
+                }
+            }
+        }
     }
 }
 
@@ -50,14 +78,16 @@ void Map::setCellType(int x, int y, CellType type) {
 
     homeCells_.erase({x, y});
     foodCells_.erase({x, y});
+    wallCells_.erase({x, y});
 
     cells_[x][y].setType(type);
     if (type == CellType::HOME) homeCells_.insert({x, y});
     if (type == CellType::FOOD) foodCells_.insert({x, y});
+    if (type == CellType::WALL) wallCells_.insert({x, y});
 }
 
 CellType Map::getCellType(int x, int y) const {
-    return isInside(x, y) ? cells_[x][y].getType() : CellType::EMPTY;
+    return isInside(x, y) ? cells_[x][y].getType() : CellType::WALL;
 }
 
 int Map::getWidth() const {
@@ -100,6 +130,9 @@ const std::set<Position>& Map::getHomeCells() const {
 }
 const std::set<Position>& Map::getFoodCells() const {
     return foodCells_;
+}
+const std::set<Position>& Map::getWallCells() const {
+    return wallCells_;
 }
 const std::set<Position>& Map::getPheromoneCells() const {
     return pheromoneCells_;

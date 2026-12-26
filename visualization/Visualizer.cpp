@@ -10,6 +10,7 @@ namespace {
     const SDL_Color ANT_LIMB_COLOR = {155, 156, 158, 255};
     const SDL_Color FOOD_COLOR = {163, 217, 119, 255};
     const SDL_Color HOME_COLOR = {77, 163, 255, 255};
+    const SDL_Color WALL_COLOR = {90, 97, 108, 255};
     const SDL_Color PHEROMONE_COLOR = {255, 138, 61, 255};
 
     // Drawn larger than on the map to be visible, in pixels, odd to stay centered
@@ -63,6 +64,7 @@ void Visualizer::draw(const Simulation& simulation) {
     drawPheromone(map);
     drawFood(map);
     drawAnts(simulation.getAnts());
+    drawWalls(map);
     drawHome(map);
 
     SDL_RenderPresent(renderer_);
@@ -89,6 +91,13 @@ void Visualizer::drawAnts(const std::vector<Ant>& ants) {
 void Visualizer::drawFood(const Map& map) {
     setColor(FOOD_COLOR);
     for (const Position& position : map.getFoodCells()) {
+        SDL_RenderDrawPoint(renderer_, position.x, position.y);
+    }
+}
+
+void Visualizer::drawWalls(const Map& map) {
+    setColor(WALL_COLOR);
+    for (const Position& position : map.getWallCells()) {
         SDL_RenderDrawPoint(renderer_, position.x, position.y);
     }
 }

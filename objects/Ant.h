@@ -28,6 +28,8 @@ private:
     State state_ = State::SEARCHING;
     bool leftHome_ = false;
     bool followingTrail_ = false;
+    int wallSide_ = 1;    // which way the ant turned at the last wall, 1 or -1
+    int wallMemory_ = 0;  // how many steps it keeps to that side
     double pheromoneAmount_ = 0;
     std::vector<Vector> path_;
 
@@ -38,8 +40,7 @@ private:
     // Choosing where to go
     void chooseDirection();
     void adjustDirection();
-    void turnBackAtBorder();
-    void turnAround();
+    double avoidWalls(double);
     void faceTo(const Vector&);
 
     // Actions
@@ -47,10 +48,12 @@ private:
     void pickUpFood();
     void enterHome();
     void leavePheromone();
-    Vector nextStepHome();
+    void takeShortcut(const Vector&);
 
-    // What the ant sees around
+    // What the ant senses around, walls block everything
     CellType currentCell() const;
+    bool isWall(double, double) const;
+    bool isFree(double) const;
     bool findNearest(CellType, Vector&) const;
     Vector sumAttraction() const;
     Vector sumTrailAhead() const;

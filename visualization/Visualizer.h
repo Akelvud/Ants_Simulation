@@ -30,6 +30,7 @@ private:
     void drawAnts(const std::vector<Ant>&);
     void drawFood(const Map&);
     void drawHome(const Map&);
+    void drawWalls(const Map&);
     void drawSquare(int, int, int);
     void setColor(const SDL_Color&);
 };

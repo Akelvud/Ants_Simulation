@@ -2,7 +2,7 @@
 #define ANTS_SIMULATION_MAPCELL_H
 
 
-enum class CellType { EMPTY, HOME, FOOD };
+enum class CellType { EMPTY, HOME, FOOD, WALL };
 
 const double MAX_PHEROMONE = 10.;
 
