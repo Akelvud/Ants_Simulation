@@ -18,6 +18,8 @@ namespace {
     const double TRAIL_NOISE_ANGLE = 10.;  // random deviation when following a trail
     const double LOST_TRAIL_ANGLE = 45.;   // random turn after losing a trail
 
+    const double DIRECTION_SMOOTHING = 0.2; // share of the turn shown per step, 1 shows all the noise
+
     const int WALL_TURN = 15;              // the ant looks for a way around a wall in steps of this angle
     const int WALL_MEMORY = 40;            // steps during which the ant keeps turning to the same side
     const double LEAVE_WALL_CHANCE = 0.03; // per touch, otherwise ants would walk along walls forever
@@ -97,11 +99,14 @@ namespace {
 
 Ant::Ant(int x, int y, Map* map) : map_(map), x_(x), y_(y), homeSmell_(PHEROMONE_DEPOSIT) {
     chooseDirection();
+    smoothDirection_ = direction_;
 }
 
 int Ant::getX() const {return (int)x_;}
 int Ant::getY() const {return (int)y_;}
-double Ant::getDirection() const {return direction_;}
+double Ant::getExactX() const {return x_;}
+double Ant::getExactY() const {return y_;}
+double Ant::getSmoothDirection() const {return smoothDirection_;}
 
 void Ant::move() {
     if (state_ == State::SEARCHING) {
@@ -109,6 +114,7 @@ void Ant::move() {
     } else {
         returnHome();
     }
+    updateSmoothDirection();
 }
 
 void Ant::leaveWall() {
@@ -249,6 +255,11 @@ void Ant::leavePheromone() {
 void Ant::leaveHomeSmell() {
     map_->addPheromone(PheromoneType::HOME, getX(), getY(), homeSmell_);
     homeSmell_ -= homeSmell_ * HOME_SMELL_FADING;
+}
+
+void Ant::updateSmoothDirection() {
+    // The remainder is the shortest turn, from -180 to 180
+    smoothDirection_ += std::remainder(direction_ - smoothDirection_, 360.) * DIRECTION_SMOOTHING;
 }
 
 CellType Ant::currentCell() const {

@@ -14,7 +14,11 @@ public:
     Ant(int, int, Map*);
     int getX() const;
     int getY() const;
-    double getDirection() const; // degrees, 0 is right, 90 is down
+
+    // For drawing only
+    double getExactX() const;
+    double getExactY() const;
+    double getSmoothDirection() const; // degrees, 0 is right, 90 is down
 
     void move();
     void leaveWall(); // moves the ant out if a wall was built over it
@@ -26,6 +30,7 @@ private:
     double x_;
     double y_;
     double direction_ = 0; // degrees
+    double smoothDirection_ = 0; // follows direction_ without its noise, does not affect the movement
     State state_ = State::SEARCHING;
     bool leftHome_ = false;
     bool followingTrail_ = false;
@@ -48,6 +53,7 @@ private:
     void enterHome();
     void leavePheromone();
     void leaveHomeSmell();
+    void updateSmoothDirection();
 
     // What the ant senses around, walls block everything
     CellType currentCell() const;

@@ -104,8 +104,14 @@ void Visualizer::setPixel(const Position& position, Uint32 color) {
 
 void Visualizer::drawAnts(const std::vector<Ant>& ants) {
     for (const Ant& ant : ants) {
-        SDL_Rect place = {ant.getX() - ANT_LENGTH / 2, ant.getY() - ANT_WIDTH / 2, ANT_LENGTH, ANT_WIDTH};
-        SDL_RenderCopyEx(renderer_, antTexture_, NULL, &place, ant.getDirection(), NULL, SDL_FLIP_NONE);
+        // Fractional coordinates, otherwise ants would jump from pixel to pixel
+        SDL_FRect place = {
+            float(ant.getExactX() - ANT_LENGTH / 2.),
+            float(ant.getExactY() - ANT_WIDTH / 2.),
+            float(ANT_LENGTH),
+            float(ANT_WIDTH)
+        };
+        SDL_RenderCopyExF(renderer_, antTexture_, NULL, &place, ant.getSmoothDirection(), NULL, SDL_FLIP_NONE);
     }
 }
 
