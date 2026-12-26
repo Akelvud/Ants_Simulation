@@ -3,6 +3,7 @@
 
 #include <SDL.h>
 #include <string>
+#include <vector>
 
 #include "../simulation/Simulation.h"
 
@@ -24,15 +25,16 @@ private:
 
     SDL_Window* window_ = NULL;
     SDL_Renderer* renderer_ = NULL;
+    SDL_Texture* mapTexture_ = NULL;
     SDL_Texture* antTexture_ = NULL;
 
-    void drawPheromone(const Map&);
+    std::vector<Uint32> pixels_; // the map picture, row by row
+
+    void drawMap(const Map&);
+    void setPixel(const Position&, Uint32);
     void drawAnts(const std::vector<Ant>&);
-    void drawFood(const Map&);
     void drawHome(const Map&);
-    void drawWalls(const Map&);
     void drawSquare(int, int, int);
-    void setColor(const SDL_Color&);
 };
 
 
