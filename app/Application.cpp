@@ -51,6 +51,8 @@ void Application::handleEvents() {
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_QUIT) {
             running_ = false;
+        } else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_EXPOSED) {
+            visualizer_.restoreWindow();
         } else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
             handleKey(e.key.keysym.scancode);
         } else if (e.type == SDL_MOUSEBUTTONDOWN) {
@@ -78,6 +80,9 @@ void Application::handleKey(SDL_Scancode key) {
         case SDL_SCANCODE_KP_MINUS:
             clock_.slowDown();
             break;
+        case SDL_SCANCODE_V:
+            visualizer_.toggleDrawing(); // changes the real speed too
+            break;
         case SDL_SCANCODE_F:
             visualizer_.toggleFoodPheromone();
             return;
@@ -101,6 +106,7 @@ void Application::handleKey(SDL_Scancode key) {
 // Left button draws food, right button draws walls, Shift turns both into an eraser
 void Application::paint(const Position& from, const Position& to, Uint32 buttons) {
     if (!(buttons & (SDL_BUTTON_LMASK | SDL_BUTTON_RMASK))) return;
+    if (!visualizer_.isDrawing()) return; // nobody sees what is being drawn
 
     CellType type = buttons & SDL_BUTTON_LMASK ? CellType::FOOD : CellType::WALL;
     if (SDL_GetModState() & KMOD_SHIFT) type = CellType::EMPTY;

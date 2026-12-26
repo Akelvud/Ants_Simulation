@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "AntTexture.h"
+#include "Text.h"
 
 namespace {
     // Same format as the map texture, ARGB8888
@@ -53,6 +54,11 @@ bool Visualizer::init() {
 }
 
 void Visualizer::draw(const Simulation& simulation) {
+    if (!drawing_) {
+        if (!placeholderShown_) drawPlaceholder();
+        return;
+    }
+
     const Map& map = simulation.getMap();
 
     // Later layers cover earlier ones. The map fills the whole window, so there is no need to clear it
@@ -73,6 +79,32 @@ void Visualizer::toggleFoodPheromone() {
 
 void Visualizer::toggleHomePheromone() {
     homePheromoneShown_ = !homePheromoneShown_;
+}
+
+void Visualizer::toggleDrawing() {
+    drawing_ = !drawing_;
+    placeholderShown_ = false;
+}
+
+bool Visualizer::isDrawing() const {
+    return drawing_;
+}
+
+void Visualizer::restoreWindow() {
+    placeholderShown_ = false;
+}
+
+// Shown instead of the simulation, otherwise the window would look frozen
+void Visualizer::drawPlaceholder() {
+    const Color& background = settings_->backgroundColor;
+    SDL_SetRenderDrawColor(renderer_, background.r, background.g, background.b, 255);
+    SDL_RenderClear(renderer_);
+
+    const std::string text = "Drawing is off (V)";
+    drawText(renderer_, text, (width_ - getTextWidth(text)) / 2, (height_ - getTextHeight()) / 2, settings_->antColor);
+
+    SDL_RenderPresent(renderer_);
+    placeholderShown_ = true;
 }
 
 // Pheromone, food and walls are collected in memory and sent to SDL as one picture

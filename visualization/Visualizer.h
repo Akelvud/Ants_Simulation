@@ -23,6 +23,9 @@ public:
 
     void toggleFoodPheromone();
     void toggleHomePheromone();
+    void toggleDrawing(); // without drawing the computer has more time for the simulation
+    bool isDrawing() const;
+    void restoreWindow(); // call when the system has lost the picture in the window
 private:
     const Settings* settings_;
     int width_;
@@ -37,7 +40,10 @@ private:
 
     bool foodPheromoneShown_ = true;
     bool homePheromoneShown_ = false;
+    bool drawing_ = true;
+    bool placeholderShown_ = false; // drawn once when drawing is turned off
 
+    void drawPlaceholder();
     void drawMap(const Map&);
     void drawPheromone(const Map&, PheromoneType, const Color&);
     void setPixel(const Position& position, Uint32 color);
