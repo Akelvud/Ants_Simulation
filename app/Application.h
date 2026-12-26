@@ -1,6 +1,8 @@
 #ifndef ANTS_SIMULATION_APPLICATION_H
 #define ANTS_SIMULATION_APPLICATION_H
 
+#include <memory>
+
 #include "SimulationClock.h"
 #include "../Settings.h"
 #include "../simulation/Simulation.h"
@@ -14,7 +16,7 @@ public:
     int run();
 private:
     const Settings settings_; // first, everything below keeps a pointer to it
-    Simulation simulation_;
+    std::unique_ptr<Simulation> simulation_; // replaced on restart
     Visualizer visualizer_;
     SimulationClock clock_;
     bool running_ = false;
@@ -24,6 +26,7 @@ private:
     int measuredTicks_ = 0;
     double measuredTime_ = 0; // seconds
 
+    void startSimulation(); // from the beginning, the same seed gives the same map and ants
     void handleEvents();
     void handleKey(SDL_Scancode);
     void paint(const Position& from, const Position& to, Uint32 buttons);

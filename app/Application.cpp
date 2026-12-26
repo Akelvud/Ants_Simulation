@@ -1,6 +1,7 @@
 #include "Application.h"
 
 #include <cassert>
+#include <cstdlib>
 #include <iomanip>
 #include <sstream>
 #include <string>
@@ -22,7 +23,9 @@ namespace {
 }
 
 Application::Application(const Settings& settings)
-    : settings_(checked(settings)), simulation_(&settings_), visualizer_(&settings_), clock_(&settings_) {}
+    : settings_(checked(settings)), visualizer_(&settings_), clock_(&settings_) {
+    startSimulation();
+}
 
 int Application::run() {
     if (!visualizer_.init()) {
@@ -40,10 +43,15 @@ int Application::run() {
         measureSpeed(elapsed); // the ticks of the previous frame took this time
         handleEvents();
         updateSimulation(elapsed);
-        visualizer_.draw(simulation_);
+        visualizer_.draw(*simulation_);
         SDL_Delay(1); // keeps the CPU free if VSync is not available
     }
     return 0;
+}
+
+void Application::startSimulation() {
+    srand(settings_.seed);
+    simulation_ = std::make_unique<Simulation>(&settings_);
 }
 
 void Application::handleEvents() {
@@ -83,6 +91,9 @@ void Application::handleKey(SDL_Scancode key) {
         case SDL_SCANCODE_V:
             visualizer_.toggleDrawing(); // changes the real speed too
             break;
+        case SDL_SCANCODE_R:
+            startSimulation();
+            break;
         case SDL_SCANCODE_F:
             visualizer_.toggleFoodPheromone();
             return;
@@ -90,7 +101,7 @@ void Application::handleKey(SDL_Scancode key) {
             visualizer_.toggleHomePheromone();
             return;
         case SDL_SCANCODE_A:
-            simulation_.spawnAnts(settings_.spawnedAntCount);
+            simulation_->spawnAnts(settings_.spawnedAntCount);
             return;
         case SDL_SCANCODE_C:
             // The seed can be pasted into the start menu to repeat this run
@@ -110,13 +121,13 @@ void Application::paint(const Position& from, const Position& to, Uint32 buttons
 
     CellType type = buttons & SDL_BUTTON_LMASK ? CellType::FOOD : CellType::WALL;
     if (SDL_GetModState() & KMOD_SHIFT) type = CellType::EMPTY;
-    simulation_.paint(from, to, type);
+    simulation_->paint(from, to, type);
 }
 
 void Application::updateSimulation(double elapsed) {
     Uint64 start = SDL_GetPerformanceCounter();
     for (int ticks = clock_.advance(elapsed); ticks > 0; ticks--) {
-        simulation_.update();
+        simulation_->update();
         measuredTicks_++;
         if (secondsSince(start) > settings_.maxUpdateTime) break;
     }

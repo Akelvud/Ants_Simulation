@@ -22,7 +22,6 @@ int main(int argc, char** argv) {
     if (!chooseSettings(&settings)) return 0;
 
     if (settings.seed == 0) settings.seed = (unsigned int)time(NULL);
-    srand(settings.seed);
     Application app{settings};
     return app.run();
 }
