@@ -85,7 +85,10 @@ struct Settings {
     int antTextureScale = 2;       // the texture is larger than the ant, so that it stays smooth when rotated
     int antTextureSamples = 4;     // per pixel side, for smooth edges
 
-    // Values that depend on each other
+    // Limits and values that depend on each other
+
+    // Without a map there is nothing to simulate, and with a zero turn ants would look for a way around a wall forever
+    constexpr bool sizesArePositive() const { return width > 0 && height > 0 && wallTurn > 0; }
 
     // Otherwise the smell would grow away from the home
     constexpr bool homeSmellLeadsHome() const { return homeSmellFading > homePheromoneEvaporation; }
@@ -99,6 +102,7 @@ struct Settings {
 };
 
 // Checks the values above in every build. Application checks the settings it gets with assert, which works only in Debug.
+static_assert(Settings().sizesArePositive(), "width, height and wallTurn have to be more than 0");
 static_assert(Settings().homeSmellLeadsHome(), "homeSmellFading has to be more than homePheromoneEvaporation");
 static_assert(Settings().pheromoneLimitsAreOrdered(), "Has to be minPheromone < pheromoneDeposit <= maxPheromone");
 static_assert(Settings().wallLengthsAreOrdered(), "minWallLength has to be no more than maxWallLength");

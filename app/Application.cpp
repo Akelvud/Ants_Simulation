@@ -9,8 +9,9 @@ namespace {
         return double(SDL_GetPerformanceCounter() - start) / SDL_GetPerformanceFrequency();
     }
 
-    // Stops a Debug build if related settings contradict each other
+    // Stops a Debug build if settings are out of limits or contradict each other
     const Settings& checked(const Settings& settings) {
+        assert(settings.sizesArePositive());
         assert(settings.homeSmellLeadsHome());
         assert(settings.pheromoneLimitsAreOrdered());
         assert(settings.wallLengthsAreOrdered());
