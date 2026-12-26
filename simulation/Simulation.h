@@ -24,6 +24,9 @@ public:
 
     void update();
 
+    // Draws a line with a round brush: FOOD and WALL add, EMPTY erases
+    void paint(const Position& from, const Position& to, CellType);
+
     const Map& getMap() const;
     const std::vector<Ant>& getAnts() const;
 private:

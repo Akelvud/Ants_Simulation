@@ -28,6 +28,18 @@ namespace {
 
     const int LOOK_AHEAD_STEPS = 6;        // single steps zigzag, so the ant faces a point further on its path
 
+    // Offsets of the neighbour cells, in 45 degree turns
+    const Position NEIGHBOURS[8] = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
+
+    int toHeading(int turns) {
+        return ((turns % 8) + 8) % 8;
+    }
+
+    // floor, because a cast would turn -0.5 into 0
+    int toCell(double coordinate) {
+        return int(std::floor(coordinate));
+    }
+
     // [0, 1)
     double randomFraction() {
         return (rand() % 1000) / 1000.;
@@ -107,6 +119,26 @@ void Ant::move() {
     }
 }
 
+void Ant::leaveWall() {
+    if (!isWall(x_, y_)) return;
+
+    int cellX = getX();
+    int cellY = getY();
+    int maxDistance = std::max(map_->getWidth(), map_->getHeight());
+    for (int distance = 1; distance < maxDistance; distance++) {
+        for (int dx = -distance; dx <= distance; dx++) {
+            for (int dy = -distance; dy <= distance; dy++) {
+                if (std::max(std::abs(dx), std::abs(dy)) != distance || isWall(cellX + dx, cellY + dy)) continue;
+
+                x_ = cellX + dx + 0.5;
+                y_ = cellY + dy + 0.5;
+                detouring_ = false;
+                return;
+            }
+        }
+    }
+}
+
 void Ant::searchFood() {
     adjustDirection();
     stepForward();
@@ -123,18 +155,24 @@ void Ant::searchFood() {
     }
 }
 
-// Goes back along the walked path
+// Goes back along the walked path, and around the walls that were built on it later
 void Ant::returnHome() {
     Vector home;
     if (findNearest(CellType::HOME, home)) {
         takeShortcut(home);
     }
-    faceTo(path_[path_.size() > LOOK_AHEAD_STEPS ? path_.size() - 1 - LOOK_AHEAD_STEPS : 0]);
 
-    Vector next = path_.back();
-    path_.pop_back();
-    x_ = next.x;
-    y_ = next.y;
+    while (!path_.empty() && isWall(path_.back().x, path_.back().y)) {
+        path_.pop_back();
+        detouring_ = false;
+    }
+    if (path_.empty()) return;
+
+    if (isNextTo(path_.back()) || rejoinPath()) {
+        followPath();
+    } else {
+        walkToPath();
+    }
     leavePheromone();
 
     if (currentCell() == CellType::HOME) {
@@ -142,6 +180,82 @@ void Ant::returnHome() {
     } else {
         leftHome_ = true;
     }
+}
+
+void Ant::followPath() {
+    detouring_ = false;
+    faceTo(path_[path_.size() > LOOK_AHEAD_STEPS ? path_.size() - 1 - LOOK_AHEAD_STEPS : 0]);
+
+    Vector next = path_.back();
+    path_.pop_back();
+    x_ = next.x;
+    y_ = next.y;
+}
+
+// Goes straight to the rest of the path, and along the wall if there is one on the way.
+// The ant leaves the wall only closer to the path than it met it, so it can not walk in circles.
+void Ant::walkToPath() {
+    Vector target = path_.back();
+    double distance = std::hypot(target.x - x_, target.y - y_);
+    double angle = toAngle({target.x - x_, target.y - y_});
+
+    if (detouring_ && distance < detourDistance_ - 1 && isFree(angle)) {
+        detouring_ = false;
+    }
+    if (!detouring_) {
+        Vector step = toUnitVector(angle);
+        if (isFree(angle)) {
+            direction_ = angle;
+            x_ += step.x;
+            y_ += step.y;
+            return;
+        }
+        detourDistance_ = distance;
+        meetWall(step);
+    }
+    walkAlongWall();
+}
+
+// Remembers the wall that is one step away and chooses the side to go around it
+void Ant::meetWall(const Vector& step) {
+    int dx = toCell(x_ + step.x) - toCell(x_);
+    int dy = toCell(y_ + step.y) - toCell(y_);
+    for (int i = 0; i < 8; i++) {
+        if (NEIGHBOURS[i].x == dx && NEIGHBOURS[i].y == dy) touchedWall_ = i;
+    }
+    wallSide_ = rand() % 2 ? 1 : -1;
+    detouring_ = true;
+}
+
+// One step to the neighbour cell, always touching the wall
+void Ant::walkAlongWall() {
+    if (!isWallNextTo(touchedWall_)) { // erased
+        detouring_ = false;
+        return;
+    }
+
+    for (int turn = 1; turn < 8; turn++) {
+        int heading = toHeading(touchedWall_ + wallSide_ * turn);
+        if (isWallNextTo(heading)) continue;
+
+        x_ += NEIGHBOURS[heading].x;
+        y_ += NEIGHBOURS[heading].y;
+        direction_ = heading * 45.;
+        // The previously checked cell is a wall, this is where it is seen from the new place
+        touchedWall_ = toHeading(heading - wallSide_ * (heading % 2 == 0 ? 2 : 3));
+        return;
+    }
+}
+
+// Returns to the path if the ant came across it, to the point closest to the home
+bool Ant::rejoinPath() {
+    for (size_t i = 0; i < path_.size(); i++) {
+        if (isNextTo(path_[i]) && !isWall(path_[i].x, path_[i].y)) {
+            path_.resize(i + 1);
+            return true;
+        }
+    }
+    return false;
 }
 
 void Ant::chooseDirection() {
@@ -248,14 +362,22 @@ CellType Ant::currentCell() const {
 }
 
 bool Ant::isWall(double x, double y) const {
-    // floor, because a cast would turn -0.5 into 0
-    return map_->getCellType(int(std::floor(x)), int(std::floor(y))) == CellType::WALL;
+    return map_->getCellType(toCell(x), toCell(y)) == CellType::WALL;
 }
 
 // Can the ant make a step in this direction
 bool Ant::isFree(double angle) const {
     Vector step = toUnitVector(angle);
     return !isWall(x_ + step.x, y_ + step.y);
+}
+
+// Is the point in the ant's own cell or in one of the neighbours
+bool Ant::isNextTo(const Vector& point) const {
+    return std::abs(toCell(point.x) - toCell(x_)) <= 1 && std::abs(toCell(point.y) - toCell(y_)) <= 1;
+}
+
+bool Ant::isWallNextTo(int neighbour) const {
+    return isWall(x_ + NEIGHBOURS[neighbour].x, y_ + NEIGHBOURS[neighbour].y);
 }
 
 // Writes the offset from the ant to the nearest cell of the given type

@@ -21,6 +21,7 @@ public:
     int getWidth() const;
     int getHeight() const;
 
+    void paintCircle(int, int, int, CellType); // never replaces the home
     void deleteFood(int, int);
     void addPheromone(int, int, double);
     void evaporatePheromone(double);

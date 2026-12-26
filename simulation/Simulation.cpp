@@ -1,5 +1,20 @@
 #include "Simulation.h"
 
+#include <algorithm>
+#include <cstdlib>
+
+namespace {
+    const int WALL_BRUSH_RADIUS = 4;
+    const int FOOD_BRUSH_RADIUS = 5;
+    const int ERASER_RADIUS = 10;
+
+    int brushRadius(CellType type) {
+        if (type == CellType::WALL) return WALL_BRUSH_RADIUS;
+        if (type == CellType::FOOD) return FOOD_BRUSH_RADIUS;
+        return ERASER_RADIUS;
+    }
+}
+
 Simulation::Simulation(const SimulationConfig& config)
     : pheromoneEvaporation_(config.pheromoneEvaporation), map_(config.width, config.height) {
     ants_.reserve(config.antCount);
@@ -13,6 +28,22 @@ void Simulation::update() {
 
     for (Ant& ant : ants_) {
         ant.move();
+    }
+}
+
+void Simulation::paint(const Position& from, const Position& to, CellType type) {
+    int radius = brushRadius(type);
+    int dx = to.x - from.x;
+    int dy = to.y - from.y;
+    int steps = std::max(1, std::max(std::abs(dx), std::abs(dy)));
+    for (int i = 0; i <= steps; i++) {
+        map_.paintCircle(from.x + dx * i / steps, from.y + dy * i / steps, radius, type);
+    }
+
+    if (type == CellType::WALL) {
+        for (Ant& ant : ants_) {
+            ant.leaveWall();
+        }
     }
 }
 

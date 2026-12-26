@@ -19,6 +19,7 @@ private:
 
     void handleEvents();
     void handleKey(SDL_Scancode);
+    void paint(const Position&, const Position&, Uint32);
     void updateSimulation(double);
     void updateTitle();
 };

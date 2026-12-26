@@ -42,6 +42,13 @@ void Application::handleEvents() {
             running_ = false;
         } else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
             handleKey(e.key.keysym.scancode);
+        } else if (e.type == SDL_MOUSEBUTTONDOWN) {
+            Position point = {e.button.x, e.button.y};
+            paint(point, point, SDL_BUTTON(e.button.button));
+        } else if (e.type == SDL_MOUSEMOTION) {
+            // The whole segment since the last event, so fast strokes have no gaps
+            Position from = {e.motion.x - e.motion.xrel, e.motion.y - e.motion.yrel};
+            paint(from, {e.motion.x, e.motion.y}, e.motion.state);
         }
     }
 }
@@ -64,6 +71,15 @@ void Application::handleKey(SDL_Scancode key) {
             return;
     }
     updateTitle();
+}
+
+// Left button draws food, right button draws walls, Shift turns both into an eraser
+void Application::paint(const Position& from, const Position& to, Uint32 buttons) {
+    if (!(buttons & (SDL_BUTTON_LMASK | SDL_BUTTON_RMASK))) return;
+
+    CellType type = buttons & SDL_BUTTON_LMASK ? CellType::FOOD : CellType::WALL;
+    if (SDL_GetModState() & KMOD_SHIFT) type = CellType::EMPTY;
+    simulation_.paint(from, to, type);
 }
 
 void Application::updateSimulation(double elapsed) {

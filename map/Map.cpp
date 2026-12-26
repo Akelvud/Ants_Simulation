@@ -68,6 +68,11 @@ void Map::fillCircle(int centerX, int centerY, int radius, CellType type) {
     }
 }
 
+void Map::paintCircle(int centerX, int centerY, int radius, CellType type) {
+    fillCircle(centerX, centerY, radius, type);
+    placeHome(); // the home stays where it was
+}
+
 bool Map::isInside(int x, int y) const {
     return x >= 0 && y >= 0 && x < width_ && y < height_;
 }
