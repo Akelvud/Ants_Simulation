@@ -23,13 +23,15 @@ add_executable(Ants_Simulation WIN32
         main.cpp
         Settings.h
         app/Application.cpp app/Application.h
+        app/StartMenu.cpp app/StartMenu.h
         app/SimulationClock.cpp app/SimulationClock.h
         simulation/Simulation.cpp simulation/Simulation.h
         map/Map.cpp map/Map.h
         map/MapCell.cpp map/MapCell.h
         objects/Ant.cpp objects/Ant.h
         visualization/Visualizer.cpp visualization/Visualizer.h
-        visualization/AntTexture.cpp visualization/AntTexture.h)
+        visualization/AntTexture.cpp visualization/AntTexture.h
+        visualization/Text.cpp visualization/Text.h)
 
 # Ninja may miss header changes when MSVC messages are not in English, and stale object files crash the program.
 # So any changed header rebuilds everything.

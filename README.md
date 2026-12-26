@@ -7,7 +7,20 @@ They follow simple rules: go where it smells the most, with a slight deviation.
 - The orange trail on the screen shows the pheromone that leads to food. The one that leads home is not shown.
 - Pheromone evaporates, so unused trails disappear.
 
-## Controls
+## Start menu
+
+The menu opens before the simulation. It changes the size of the map, the number of ants, food and walls,
+how the ants move and the seed. The choice is not saved, the menu always starts with the values from `Settings.h`.
+
+| Input | Action |
+|---|---|
+| Up / Down | Choose a row |
+| Left / Right or a click on `<` `>` | Change the value |
+| Digits, Backspace | Type the seed |
+| Ctrl + V | Paste the seed |
+| Enter or a click on Start | Start the simulation |
+
+## Controls in the simulation
 
 | Input | Action |
 |---|---|
@@ -22,17 +35,18 @@ The real speed is lower than the chosen one if the computer is too slow.
 
 ## Repeating a run
 
-Pass the seed from the window title as an argument:
+Enter the seed from the window title in the start menu, or pass it as an argument to fill it in there:
 
 ```
 Ants_Simulation.exe 12345
 ```
 
-The same settings and seed give the same run. Anything drawn with the mouse is not repeated.
+The same settings, including the ones chosen in the menu, and the same seed give the same run. Anything drawn with the mouse is not repeated.
 
 ## Settings
 
 Everything that can be tuned is in `Settings.h`. Rebuild the program after changing it.
+The rows of the start menu and their limits are in `app/StartMenu.cpp`.
 
 ## Building
 
