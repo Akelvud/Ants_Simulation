@@ -16,7 +16,7 @@ public:
     double getSpeed() const;
 
     // Takes seconds passed since the last call, returns how many ticks to run now
-    int advance(double);
+    int advance(double seconds);
 
     // Speed at which this many ticks take this many seconds
     double toSpeed(int ticks, double seconds) const;

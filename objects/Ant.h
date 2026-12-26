@@ -12,7 +12,7 @@ struct Vector {
 
 class Ant {
 public:
-    Ant(int, int, Map*, const Settings*);
+    Ant(int x, int y, Map* map, const Settings* settings);
     int getX() const;
     int getY() const;
 
@@ -46,8 +46,8 @@ private:
 
     // Choosing where to go
     void chooseDirection();
-    void adjustDirection(CellType, PheromoneType);
-    double avoidWalls(double);
+    void adjustDirection(CellType goal, PheromoneType trail);
+    double avoidWalls(double desired);
 
     // Actions
     bool stepForward();
@@ -59,13 +59,13 @@ private:
 
     // What the ant senses around, walls block everything
     CellType currentCell() const;
-    bool isWall(double, double) const;
-    bool isFree(double) const;
+    bool isWall(double x, double y) const;
+    bool isFree(double angle) const;
     Vector sumAttraction() const;
-    Vector findTarget(CellType, PheromoneType) const;
+    Vector findTarget(CellType goal, PheromoneType trail) const;
 
     template <typename Action>
-    void forEachCellInSight(Action) const;
+    void forEachCellInSight(Action action) const;
 };
 
 

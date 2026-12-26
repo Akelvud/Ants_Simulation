@@ -26,9 +26,9 @@ private:
 
     void handleEvents();
     void handleKey(SDL_Scancode);
-    void paint(const Position&, const Position&, Uint32);
-    void updateSimulation(double);
-    void measureSpeed(double);
+    void paint(const Position& from, const Position& to, Uint32 buttons);
+    void updateSimulation(double elapsed);
+    void measureSpeed(double elapsed);
     void restartMeasuring();
     void updateTitle();
 };

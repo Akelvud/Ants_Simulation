@@ -35,10 +35,10 @@ public:
     int getWidth() const;
     int getHeight() const;
 
-    void paintCircle(int, int, int, CellType); // never replaces the home
-    void deleteFood(int, int);
-    void addPheromone(PheromoneType, int, int, double);
-    void evaporatePheromone(PheromoneType, double); // share of the current amount, from 0 to 1
+    void paintCircle(int centerX, int centerY, int radius, CellType type); // never replaces the home
+    void deleteFood(int x, int y);
+    void addPheromone(PheromoneType type, int x, int y, double amount);
+    void evaporatePheromone(PheromoneType type, double share); // share of the current amount, from 0 to 1
 
     const std::set<Position>& getHomeCells() const;
     const std::set<Position>& getFoodCells() const;
@@ -59,7 +59,7 @@ private:
     void placeHome();
     void placeFood();
     void placeWalls();
-    void fillCircle(int, int, int, CellType);
+    void fillCircle(int centerX, int centerY, int radius, CellType type);
 
     bool isInside(int x, int y) const {
         return x >= 0 && y >= 0 && x < width_ && y < height_;
@@ -67,7 +67,7 @@ private:
     MapCell& cellAt(int x, int y) { // only inside the map
         return cells_[y * width_ + x];
     }
-    void setCellType(int, int, CellType);
+    void setCellType(int x, int y, CellType type);
 };
 
 

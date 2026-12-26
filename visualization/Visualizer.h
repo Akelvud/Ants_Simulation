@@ -33,10 +33,10 @@ private:
     std::vector<Uint32> pixels_; // the map picture, row by row
 
     void drawMap(const Map&);
-    void setPixel(const Position&, Uint32);
+    void setPixel(const Position& position, Uint32 color);
     void drawAnts(const std::vector<Ant>&);
     void drawHome(const Map&);
-    void drawSquare(int, int, int);
+    void drawSquare(int centerX, int centerY, int size);
 };
 
 
