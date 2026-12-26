@@ -1,128 +1,53 @@
 #include "Ant.h"
-#include "algorithm"
 
-#define PI 3.14159265
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
 
-double getAngle(double vx, double vy) {
-    double cAngle;
-    if (vx == 0 && vy == 0) return 0.;
-    cAngle = atan2(vy,vx) * 180. / PI;
-    return cAngle;
-}
+namespace {
+    const double PI = 3.14159265;
 
-Ant::Ant() {
-    x_ = 0;
-    y_ = 0;
-}
+    const int SIGHT_RADIUS = 20;
+    const double TRAIL_SECTOR = 60.;       // the ant smells pheromone within this angle from its direction
+    const double FOOD_ATTRACTION = 100.;
+    const double INITIAL_IMPULSE = 2.;     // weight of the random direction when leaving home
 
-void Ant::chooseDirection() {
-    followingTrail_ = 0;
-    double randomFraction = (rand() % 1000);
-    if (randomFraction != 0) randomFraction /= 1000;
-    direction_ = 360.0 * randomFraction;
-    double  vx = 2 * cos(direction_ * PI / 180.0);
-    double vy = 2 * sin(direction_ * PI / 180.0);
+    const double WANDER_ANGLE = 30.;       // random deviation of every step
+    const double TRAIL_NOISE_ANGLE = 10.;  // random deviation when following a trail
+    const double LOST_TRAIL_ANGLE = 45.;   // random turn after losing a trail
 
-    for (int dx = -20; dx <= 20; dx++) {
-        for (int dy = -20; dy <= 20; dy++) {
-            if (dx == 0 && dy == 0) continue;
-            int x = int(x_) + dx;
-            int y = int(y_) + dy;
+    const double MAX_DEPOSIT = 2.;         // pheromone left right after finding food
+    const double MIN_DEPOSIT = 1.;
+    const double DEPOSIT_DECREASE = 0.02;  // per step
 
-            double foodAttraction = 0.;
-            if (map_->getPointType(x, y) == PointType::FOOD) foodAttraction = 100;
-            double pheromone = map_->getPheromone(x, y);
-            double distance = sqrt(double(dx * dx) + double(dy * dy));
-            double pullX = dx / distance * double(pheromone + foodAttraction);
-            double pullY = dy / distance * double(pheromone + foodAttraction);
-
-
-            vx += pullX;
-            vy += pullY;
-        }
+    // [0, 1)
+    double randomFraction() {
+        return (rand() % 1000) / 1000.;
     }
 
-    if (vx == 0 && vy == 0) {
-        double randomFraction = (rand() % 1000);
-        if (randomFraction != 0) randomFraction /= 1000;
-        direction_ = 360.0 * randomFraction;
-    } else {
-        direction_ = getAngle(vx, vy);
+    // (-1, 1)
+    double randomSignedFraction() {
+        double fraction = randomFraction();
+        return rand() % 2 ? -fraction : fraction;
     }
 
-
-    homeVisible_ = 0;
-}
-
-
-
-void Ant::adjustDirection() {
-     double vx = 0;
-     double vy = 0;
-
-     double nx = cos(direction_ * PI / 180.0);
-     double ny = sin(direction_ * PI / 180.0);
-     double currentAngle = getAngle(nx,ny);
-
-     double nearestDistance = 100;
-     bool foodFound = 0;
-
-     for (int dx = -20; dx <= 20; dx++) {
-         for (int dy = -20; dy <= 20; dy++) {
-             if (dx == 0 && dy == 0) continue;
-             int x = int(x_) + dx;
-             int y = int(y_) + dy;
-
-             double distance = sqrt(double(dx * dx) + double(dy * dy));
-
-             if (map_->getPointType(x, y) == PointType::FOOD) {
-                if (nearestDistance > distance) {
-                    nearestDistance = distance;
-                    vx = dx;
-                    vy = dy;
-                }
-                foodFound = 1;
-             }
-             if (foodFound) continue;
-             double pheromone = map_->getPheromone(x, y);
-             double pullX = dx / distance * double(pheromone);
-             double pullY = dy / distance * double(pheromone);
-
-             double cellAngle = getAngle(dx, dy);
-
-             double smallerAngle = min(currentAngle, cellAngle);
-             double largerAngle = max(currentAngle, cellAngle);
-
-             double  angleDifference = min(largerAngle - smallerAngle, smallerAngle + 360. - largerAngle);
-
-             if (angleDifference > 60) continue;
-
-             vx += pullX;
-             vy += pullY;
-         }
-     }
-    if (vx == 0 && vy == 0) {
-        if (followingTrail_ == 1) {
-            double randomFraction = (rand() % 1000);
-            if (randomFraction != 0) randomFraction /= 1000;
-            if (rand() % 2) randomFraction *= -1;
-            direction_ += 45.0 * randomFraction;
-            followingTrail_ = 0;
-        }
-        return;
+    double toAngle(const Vector& v) {
+        if (v.x == 0 && v.y == 0) return 0.;
+        return atan2(v.y, v.x) * 180. / PI;
     }
 
-    followingTrail_ = 1;
-    direction_ = getAngle(vx, vy);
+    Vector toUnitVector(double angle) {
+        return {cos(angle * PI / 180.), sin(angle * PI / 180.)};
+    }
 
-    double randomFraction = (rand() % 1000);
-    if (randomFraction != 0) randomFraction /= 1000;
-    if (rand() % 2) randomFraction *= -1;
-    direction_ += 10. * randomFraction;
-
-
+    double angleBetween(double a, double b) {
+        double smaller = std::min(a, b);
+        double larger = std::max(a, b);
+        return std::min(larger - smaller, smaller + 360. - larger);
+    }
 }
-Ant::Ant(int sx, int sy, Map* map) : x_(sx), y_(sy), map_(map) {
+
+Ant::Ant(int x, int y, Map* map) : map_(map), x_(x), y_(y) {
     chooseDirection();
 }
 
@@ -130,121 +55,179 @@ int Ant::getX() const {return (int)x_;}
 int Ant::getY() const {return (int)y_;}
 
 void Ant::move() {
-
     if (path_.empty()) {
-        searching_ = true;
+        state_ = State::SEARCHING;
     }
-    if (searching_) {
-        adjustDirection();
 
-        double newAngle = direction_;
-
-        double randomFraction = (rand() % 1000);
-        if (randomFraction != 0) randomFraction /= 1000;
-        if (rand() % 2) randomFraction *= -1;
-
-        newAngle += 30.0 * randomFraction;
-
-        if (newAngle >= 360.0) {
-            newAngle -= 360.;
-        }
-        if (newAngle < 0) {
-            newAngle += 360;
-        }
-
-
-        x_ = x_ + cos(newAngle * PI / 180.0);
-        y_ = y_ + sin(newAngle * PI / 180.0);
-
-        if (x_ < 0 || x_ >= map_->getWidth()) {
-            direction_ += 180;
-            if (direction_ >= 360) {
-                direction_ -= 360;
-            }
-        }
-        if (y_ < 0 || y_ >= map_->getHeight()) {
-            direction_ += 180;
-            if (direction_ >= 360) {
-                direction_ -= 360;
-            }
-        }
-
-        path_.push_back({x_, y_});
-
-        if (map_->getPointType(int(x_), int(y_)) == PointType::FOOD) {
-            map_->deleteFood(int(x_), int(y_));
-            searching_ = false;
-            pheromoneAmount_ = maxPheromone_;
-        } else
-        if (map_->getPointType(int(x_), int(y_)) == PointType::HOME) {
-            path_.clear();
-            if (leftHome_ == 1) {
-                chooseDirection();
-                homeVisible_ = 0;
-            }
-        } else {
-            leftHome_ = 1;
-        }
+    if (state_ == State::SEARCHING) {
+        searchFood();
     } else {
-
-        double nx = 0;
-        double ny = 0;
-
-        double vx = 0;
-        double vy = 0;
-        bool homeFound = 0;
-        double nearestDistance = 1000;
-
-        for (int dx = -20; dx <= 20; dx++) {
-            for (int dy = -20; dy <= 20; dy++) {
-                if (dx == 0 && dy == 0) continue;
-                int x = int(x_) + dx;
-                int y = int(y_) + dy;
-
-                double distance = sqrt(double(dx * dx) + double(dy * dy));
-
-                if (map_->getPointType(x, y) == PointType::HOME) {
-                    if (nearestDistance > distance) {
-                        vx = dx;
-                        vy = dy;
-                    }
-                    homeFound = 1;
-                    homeVisible_ = 1;
-                }
-            }
-        }
-
-        if (homeVisible_) {
-            double  newAngle = getAngle(vx, vy);
-            nx = x_ + cos(newAngle * PI / 180.0);
-            ny = y_ + sin(newAngle * PI / 180.0);
-
-        } else {
-            nx = path_.back().first;
-            ny = path_.back().second;
-            path_.pop_back();
-        }
-
-        if (int(nx) != x_ || int(ny) != y_) {
-            map_->addPheromone(int(nx), int(ny), pheromoneAmount_);
-            pheromoneAmount_ -= pheromoneStep_;
-            pheromoneAmount_ = std::max(pheromoneAmount_, minPheromone_);
-            x_ = nx;
-            y_ = ny;
-        }
-
-
-        if (map_->getPointType(int(x_), int(y_)) == PointType::HOME) {
-            searching_ = true;
-            path_.clear();
-            leftHome_ = 0;
-            homeVisible_ = 0;
-            chooseDirection();
-        } else {
-            leftHome_ = 1;
-        }
+        returnHome();
     }
 }
 
+void Ant::searchFood() {
+    adjustDirection();
+    stepForward();
+    turnBackAtBorder();
+    path_.push_back({x_, y_});
 
+    PointType cell = currentCell();
+    if (cell == PointType::FOOD) {
+        pickUpFood();
+    } else if (cell == PointType::HOME) {
+        path_.clear();
+        if (leftHome_) chooseDirection();
+    } else {
+        leftHome_ = true;
+    }
+}
 
+void Ant::returnHome() {
+    Vector next = nextStepHome();
+    x_ = next.x;
+    y_ = next.y;
+    leavePheromone();
+
+    if (currentCell() == PointType::HOME) {
+        enterHome();
+    } else {
+        leftHome_ = true;
+    }
+}
+
+void Ant::chooseDirection() {
+    followingTrail_ = false;
+
+    Vector impulse = toUnitVector(360. * randomFraction());
+    Vector attraction = sumAttraction();
+    direction_ = toAngle({INITIAL_IMPULSE * impulse.x + attraction.x,
+                          INITIAL_IMPULSE * impulse.y + attraction.y});
+}
+
+void Ant::adjustDirection() {
+    Vector target;
+    if (!findNearest(PointType::FOOD, target)) {
+        target = sumTrailAhead();
+    }
+
+    if (target.x == 0 && target.y == 0) {
+        if (followingTrail_) {
+            direction_ += LOST_TRAIL_ANGLE * randomSignedFraction();
+            followingTrail_ = false;
+        }
+        return;
+    }
+
+    followingTrail_ = true;
+    direction_ = toAngle(target) + TRAIL_NOISE_ANGLE * randomSignedFraction();
+}
+
+void Ant::turnBackAtBorder() {
+    if (x_ < 0 || x_ >= map_->getWidth()) turnAround();
+    if (y_ < 0 || y_ >= map_->getHeight()) turnAround();
+}
+
+void Ant::turnAround() {
+    direction_ += 180.;
+    if (direction_ >= 360.) direction_ -= 360.;
+}
+
+void Ant::stepForward() {
+    Vector step = toUnitVector(direction_ + WANDER_ANGLE * randomSignedFraction());
+    x_ += step.x;
+    y_ += step.y;
+}
+
+void Ant::pickUpFood() {
+    map_->deleteFood(getX(), getY());
+    state_ = State::RETURNING;
+    pheromoneAmount_ = MAX_DEPOSIT;
+}
+
+void Ant::enterHome() {
+    state_ = State::SEARCHING;
+    path_.clear();
+    leftHome_ = false;
+    chooseDirection();
+}
+
+void Ant::leavePheromone() {
+    map_->addPheromone(getX(), getY(), pheromoneAmount_);
+    pheromoneAmount_ = std::max(pheromoneAmount_ - DEPOSIT_DECREASE, MIN_DEPOSIT);
+}
+
+// Goes straight to the home if it is in sight, otherwise back along the walked path
+Vector Ant::nextStepHome() {
+    Vector home;
+    if (findNearest(PointType::HOME, home)) {
+        Vector step = toUnitVector(toAngle(home));
+        return {x_ + step.x, y_ + step.y};
+    }
+
+    Vector previous = path_.back();
+    path_.pop_back();
+    return previous;
+}
+
+PointType Ant::currentCell() const {
+    return map_->getPointType(getX(), getY());
+}
+
+// Writes the offset from the ant to the nearest cell of the given type
+bool Ant::findNearest(PointType type, Vector& offset) const {
+    int nearest = -1; // squared distance
+    forEachCellInSight([&](int x, int y, int dx, int dy) {
+        if (map_->getPointType(x, y) != type) return;
+
+        int distance = dx * dx + dy * dy;
+        if (nearest == -1 || distance < nearest) {
+            nearest = distance;
+            offset = {double(dx), double(dy)};
+        }
+    });
+    return nearest != -1;
+}
+
+// Pull of all food and pheromone in sight
+Vector Ant::sumAttraction() const {
+    Vector sum = {0, 0};
+    forEachCellInSight([&](int x, int y, int dx, int dy) {
+        double attraction = map_->getPheromone(x, y);
+        if (map_->getPointType(x, y) == PointType::FOOD) attraction += FOOD_ATTRACTION;
+        if (attraction == 0) return;
+
+        double distance = sqrt(double(dx * dx + dy * dy));
+        sum.x += dx / distance * attraction;
+        sum.y += dy / distance * attraction;
+    });
+    return sum;
+}
+
+// Pull of the pheromone in front of the ant
+Vector Ant::sumTrailAhead() const {
+    double currentAngle = toAngle(toUnitVector(direction_)); // to the range of atan2
+
+    Vector sum = {0, 0};
+    forEachCellInSight([&](int x, int y, int dx, int dy) {
+        double pheromone = map_->getPheromone(x, y);
+        if (pheromone == 0) return;
+        if (angleBetween(currentAngle, toAngle({double(dx), double(dy)})) > TRAIL_SECTOR) return;
+
+        double distance = sqrt(double(dx * dx + dy * dy));
+        sum.x += dx / distance * pheromone;
+        sum.y += dy / distance * pheromone;
+    });
+    return sum;
+}
+
+// Calls action(x, y, dx, dy) for every cell in sight except the ant's own
+template <typename Action>
+void Ant::forEachCellInSight(Action action) const {
+    for (int dx = -SIGHT_RADIUS; dx <= SIGHT_RADIUS; dx++) {
+        for (int dy = -SIGHT_RADIUS; dy <= SIGHT_RADIUS; dy++) {
+            if (dx == 0 && dy == 0) continue;
+            action(getX() + dx, getY() + dy, dx, dy);
+        }
+    }
+}

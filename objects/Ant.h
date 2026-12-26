@@ -2,15 +2,15 @@
 #define ANTS_SIMULATION_ANT_H
 
 #include <vector>
-#include <iostream>
 #include "../map/Map.h"
-#include <cmath>
 
-using namespace std;
+struct Vector {
+    double x;
+    double y;
+};
 
 class Ant {
 public:
-    Ant();
     Ant(int, int, Map*);
     int getX() const;
     int getY() const;
@@ -18,22 +18,43 @@ public:
     void move();
 
 private:
+    enum class State { SEARCHING, RETURNING };
+
     Map* map_;
     double x_;
     double y_;
-    double direction_ = 0;
-    bool searching_ = 1;
-    bool leftHome_ = 0;
-    bool homeVisible_ = 0;
-    bool followingTrail_ = 0;
-    double pheromoneAmount_ = 1.;
-    double minPheromone_ = 1.;
-    double maxPheromone_ = 2.;
-    double pheromoneStep_ = 0.02;
-    vector<pair<double, double> > path_;
+    double direction_ = 0; // degrees
+    State state_ = State::SEARCHING;
+    bool leftHome_ = false;
+    bool followingTrail_ = false;
+    double pheromoneAmount_ = 0;
+    std::vector<Vector> path_;
 
+    // One step in each state
+    void searchFood();
+    void returnHome();
+
+    // Choosing where to go
     void chooseDirection();
     void adjustDirection();
+    void turnBackAtBorder();
+    void turnAround();
+
+    // Actions
+    void stepForward();
+    void pickUpFood();
+    void enterHome();
+    void leavePheromone();
+    Vector nextStepHome();
+
+    // What the ant sees around
+    PointType currentCell() const;
+    bool findNearest(PointType, Vector&) const;
+    Vector sumAttraction() const;
+    Vector sumTrailAhead() const;
+
+    template <typename Action>
+    void forEachCellInSight(Action) const;
 };
 
 
