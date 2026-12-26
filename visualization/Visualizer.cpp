@@ -18,24 +18,21 @@ bool Visualizer::Init(int width, int height) {
     bool ok = true;
 
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
-        cout << "Can't init SDL: " << SDL_GetError() << endl;
+        ok = false;
     }
 
     win_ = SDL_CreateWindow("Ants Simulation", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, SCREEN_WIDTH_, SCREEN_HEIGHT_, SDL_WINDOW_SHOWN);
     if (win_ == NULL) {
-        cout << "Can't create window: " << SDL_GetError() << endl;
         ok = false;
     }
 
     ren_ = SDL_CreateRenderer(win_, -1, SDL_RENDERER_ACCELERATED);
     if (ren_ == NULL) {
-        cout << "Can't create renderer: " << SDL_GetError() << endl;
         ok = false;
     }
 
     canvas_ = SDL_CreateTexture(ren_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, SCREEN_WIDTH_, SCREEN_HEIGHT_);
     if (canvas_ == NULL) {
-        cout << "Can't create canvas: " << SDL_GetError() << endl;
         ok = false;
     }
     SDL_SetRenderTarget(ren_, canvas_);

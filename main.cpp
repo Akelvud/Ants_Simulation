@@ -53,7 +53,6 @@ int main(int32_t arhc, char ** argv) {
     }
 
     Visualizer::Render(mc);
-    cout << 1 << endl;
     SDL_Event e;
     bool run = true;
 

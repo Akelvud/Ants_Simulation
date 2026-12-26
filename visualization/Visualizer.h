@@ -1,7 +1,6 @@
 #ifndef ANTS_SIMULATION_VISUALIZER_H
 #define ANTS_SIMULATION_VISUALIZER_H
 
-#include <iostream>
 #include <vector>
 #include <SDL.h>
 
