@@ -9,6 +9,8 @@ struct Color {
 
 // Everything that can be tuned in the program. Angles are in degrees, distances are in cells, a cell is one pixel.
 struct Settings {
+    unsigned int seed = 0; // the same seed repeats the run, 0 chooses a new one every time
+
     // World
     int width = 900;
     int height = 600;

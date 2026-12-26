@@ -127,5 +127,6 @@ void Application::updateTitle() {
     } else if (realSpeed_ >= 0) {
         title << " (real x" << std::fixed << std::setprecision(2) << realSpeed_ << ")";
     }
+    title << " - seed " << settings_.seed;
     visualizer_.setTitle(title.str());
 }
