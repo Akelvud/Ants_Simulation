@@ -1,5 +1,6 @@
 #include "Map.h"
 
+#include <algorithm>
 #include <cstdlib>
 
 namespace {
@@ -12,6 +13,8 @@ namespace {
     const int MIN_WALL_LENGTH = 60;
     const int MAX_WALL_LENGTH = 180;
     const int HOME_CLEARANCE = 40; // no walls closer to the home than this
+
+    const double HOME_SMELL_EVAPORATION = 0.003; // per tick, has to be less than HOME_SMELL_FADING of ants
 }
 
 bool operator<(const Position& a, const Position& b) {
@@ -115,6 +118,8 @@ void Map::addPheromone(int x, int y, double amount) {
 }
 
 void Map::evaporatePheromone(double amount) {
+    homeSmellEvaporated_ += HOME_SMELL_EVAPORATION;
+
     for (auto it = pheromoneCells_.begin(); it != pheromoneCells_.end();) {
         MapCell& cell = cells_[it->x][it->y];
         cell.changePheromone(-amount);
@@ -128,6 +133,15 @@ void Map::evaporatePheromone(double amount) {
 
 double Map::getPheromone(int x, int y) const {
     return isInside(x, y) ? cells_[x][y].getPheromone() : 0;
+}
+
+void Map::leaveHomeSmell(int x, int y, double amount) {
+    if (!isInside(x, y) || amount <= getHomeSmell(x, y)) return;
+    cells_[x][y].setHomeSmell(amount + homeSmellEvaporated_);
+}
+
+double Map::getHomeSmell(int x, int y) const {
+    return isInside(x, y) ? std::max(cells_[x][y].getHomeSmell() - homeSmellEvaporated_, 0.) : 0;
 }
 
 const std::set<Position>& Map::getHomeCells() const {

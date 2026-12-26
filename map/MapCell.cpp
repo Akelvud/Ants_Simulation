@@ -20,3 +20,11 @@ void MapCell::changePheromone(double amount) {
 double MapCell::getPheromone() const {
     return pheromone_;
 }
+
+void MapCell::setHomeSmell(double amount) {
+    homeSmell_ = amount;
+}
+
+double MapCell::getHomeSmell() const {
+    return homeSmell_;
+}

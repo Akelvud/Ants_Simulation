@@ -27,14 +27,7 @@ namespace {
     const double MIN_DEPOSIT = 4.;         // has to last until the ant gets home and others come back along the trail
     const double DEPOSIT_DECREASE = 0.02;  // per step
 
-    const int LOOK_AHEAD_STEPS = 6;        // single steps zigzag, so the ant faces a point further on its path
-
-    // Offsets of the neighbour cells, in 45 degree turns
-    const Position NEIGHBOURS[8] = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
-
-    int toHeading(int turns) {
-        return ((turns % 8) + 8) % 8;
-    }
+    const double HOME_SMELL_FADING = 0.01; // per step
 
     // floor, because a cast would turn -0.5 into 0
     int toCell(double coordinate) {
@@ -109,10 +102,6 @@ int Ant::getY() const {return (int)y_;}
 double Ant::getDirection() const {return direction_;}
 
 void Ant::move() {
-    if (path_.empty()) {
-        state_ = State::SEARCHING;
-    }
-
     if (state_ == State::SEARCHING) {
         searchFood();
     } else {
@@ -133,7 +122,6 @@ void Ant::leaveWall() {
 
                 x_ = cellX + dx + 0.5;
                 y_ = cellY + dy + 0.5;
-                detouring_ = false;
                 return;
             }
         }
@@ -143,120 +131,39 @@ void Ant::leaveWall() {
 void Ant::searchFood() {
     adjustDirection();
     stepForward();
-    path_.push_back({x_, y_});
+    leaveHomeSmell();
 
     CellType cell = currentCell();
     if (cell == CellType::FOOD) {
         pickUpFood();
     } else if (cell == CellType::HOME) {
-        path_.clear();
+        homeSmell_ = MAX_PHEROMONE;
         if (leftHome_) chooseDirection();
     } else {
         leftHome_ = true;
     }
 }
 
-// Goes back along the walked path, and around the walls that were built on it later
+// Follows the smell of the home
 void Ant::returnHome() {
-    Vector home;
-    if (findNearest(CellType::HOME, home)) {
-        takeShortcut(home);
-    }
-
-    while (!path_.empty() && isWall(path_.back().x, path_.back().y)) {
-        path_.pop_back();
-        detouring_ = false;
-    }
-    if (path_.empty()) return;
-
-    if (isNextTo(path_.back()) || rejoinPath()) {
-        followPath();
+    Vector target;
+    if (findNearest(CellType::HOME, target) || findHomeSmellAhead(target)) {
+        direction_ = toAngle(target) + TRAIL_NOISE_ANGLE * randomSignedFraction();
     } else {
-        walkToPath();
+        direction_ += SEARCH_TURN_ANGLE * randomSignedFraction();
     }
-    leavePheromone();
+
+    int previousX = getX();
+    int previousY = getY();
+    stepForward();
+    // A diagonal step may end in the same cell, it should not get pheromone twice
+    if (getX() != previousX || getY() != previousY) leavePheromone();
 
     if (currentCell() == CellType::HOME) {
         enterHome();
     } else {
         leftHome_ = true;
     }
-}
-
-void Ant::followPath() {
-    detouring_ = false;
-    faceTo(path_[path_.size() > LOOK_AHEAD_STEPS ? path_.size() - 1 - LOOK_AHEAD_STEPS : 0]);
-
-    Vector next = path_.back();
-    path_.pop_back();
-    x_ = next.x;
-    y_ = next.y;
-}
-
-// Goes straight to the rest of the path, and along the wall if there is one on the way.
-// The ant leaves the wall only closer to the path than it met it, so it can not walk in circles.
-void Ant::walkToPath() {
-    Vector target = path_.back();
-    double distance = std::hypot(target.x - x_, target.y - y_);
-    double angle = toAngle({target.x - x_, target.y - y_});
-
-    if (detouring_ && distance < detourDistance_ - 1 && isFree(angle)) {
-        detouring_ = false;
-    }
-    if (!detouring_) {
-        Vector step = toUnitVector(angle);
-        if (isFree(angle)) {
-            direction_ = angle;
-            x_ += step.x;
-            y_ += step.y;
-            return;
-        }
-        detourDistance_ = distance;
-        meetWall(step);
-    }
-    walkAlongWall();
-}
-
-// Remembers the wall that is one step away and chooses the side to go around it
-void Ant::meetWall(const Vector& step) {
-    int dx = toCell(x_ + step.x) - toCell(x_);
-    int dy = toCell(y_ + step.y) - toCell(y_);
-    for (int i = 0; i < 8; i++) {
-        if (NEIGHBOURS[i].x == dx && NEIGHBOURS[i].y == dy) touchedWall_ = i;
-    }
-    wallSide_ = rand() % 2 ? 1 : -1;
-    detouring_ = true;
-}
-
-// One step to the neighbour cell, always touching the wall
-void Ant::walkAlongWall() {
-    if (!isWallNextTo(touchedWall_)) { // erased
-        detouring_ = false;
-        return;
-    }
-
-    for (int turn = 1; turn < 8; turn++) {
-        int heading = toHeading(touchedWall_ + wallSide_ * turn);
-        if (isWallNextTo(heading)) continue;
-
-        x_ += NEIGHBOURS[heading].x;
-        y_ += NEIGHBOURS[heading].y;
-        direction_ = heading * 45.;
-        // The previously checked cell is a wall, this is where it is seen from the new place
-        touchedWall_ = toHeading(heading - wallSide_ * (heading % 2 == 0 ? 2 : 3));
-        return;
-    }
-}
-
-// Returns to the path if the ant came across it, to the point closest to the home
-bool Ant::rejoinPath() {
-    for (size_t i = 0; i < path_.size(); i++) {
-        if (isNextTo(path_[i]) && !isWall(path_[i].x, path_[i].y)) {
-            path_.resize(i + 1);
-            return true;
-        }
-    }
-    return false;
 }
 
 void Ant::chooseDirection() {
@@ -314,11 +221,6 @@ double Ant::avoidWalls(double desired) {
     return desired;
 }
 
-void Ant::faceTo(const Vector& point) {
-    if (point.x == x_ && point.y == y_) return;
-    direction_ = toAngle({point.x - x_, point.y - y_});
-}
-
 void Ant::stepForward() {
     double angle = avoidWalls(direction_ + WANDER_ANGLE * randomSignedFraction());
     if (!isFree(angle)) return; // surrounded by walls
@@ -332,11 +234,12 @@ void Ant::pickUpFood() {
     map_->deleteFood(getX(), getY());
     state_ = State::RETURNING;
     pheromoneAmount_ = MAX_DEPOSIT;
+    direction_ += 180.;
 }
 
 void Ant::enterHome() {
     state_ = State::SEARCHING;
-    path_.clear();
+    homeSmell_ = MAX_PHEROMONE;
     leftHome_ = false;
     chooseDirection();
 }
@@ -346,17 +249,9 @@ void Ant::leavePheromone() {
     pheromoneAmount_ = std::max(pheromoneAmount_ - DEPOSIT_DECREASE, MIN_DEPOSIT);
 }
 
-// Replaces the rest of the path with a straight line to the given offset, if there are no walls on it
-void Ant::takeShortcut(const Vector& offset) {
-    int steps = int(std::ceil(std::hypot(offset.x, offset.y)));
-
-    std::vector<Vector> line;
-    for (int i = steps; i > 0; i--) {
-        Vector point = {x_ + offset.x * i / steps, y_ + offset.y * i / steps};
-        if (isWall(point.x, point.y)) return;
-        line.push_back(point);
-    }
-    path_ = line;
+void Ant::leaveHomeSmell() {
+    homeSmell_ -= HOME_SMELL_FADING;
+    map_->leaveHomeSmell(getX(), getY(), homeSmell_);
 }
 
 CellType Ant::currentCell() const {
@@ -371,15 +266,6 @@ bool Ant::isWall(double x, double y) const {
 bool Ant::isFree(double angle) const {
     Vector step = toUnitVector(angle);
     return !isWall(x_ + step.x, y_ + step.y);
-}
-
-// Is the point in the ant's own cell or in one of the neighbours
-bool Ant::isNextTo(const Vector& point) const {
-    return std::abs(toCell(point.x) - toCell(x_)) <= 1 && std::abs(toCell(point.y) - toCell(y_)) <= 1;
-}
-
-bool Ant::isWallNextTo(int neighbour) const {
-    return isWall(x_ + NEIGHBOURS[neighbour].x, y_ + NEIGHBOURS[neighbour].y);
 }
 
 // Writes the offset from the ant to the nearest cell of the given type
@@ -427,6 +313,24 @@ Vector Ant::sumTrailAhead() const {
         sum.y += dy / distance * pheromone;
     });
     return sum;
+}
+
+// Writes the offset to the strongest smell of the home in front of the ant, if it is stronger than here
+bool Ant::findHomeSmellAhead(Vector& offset) const {
+    double currentAngle = toAngle(toUnitVector(direction_)); // to the range of atan2
+    double strongest = map_->getHomeSmell(getX(), getY());
+    bool found = false;
+
+    forEachCellInSight([&](int x, int y, int dx, int dy) {
+        double smell = map_->getHomeSmell(x, y);
+        if (smell <= strongest) return;
+        if (angleBetween(currentAngle, toAngle({double(dx), double(dy)})) > TRAIL_SECTOR) return;
+
+        strongest = smell;
+        offset = {double(dx), double(dy)};
+        found = true;
+    });
+    return found;
 }
 
 // Calls action(x, y, dx, dy) for every cell in sight except the ant's own, cells behind walls are skipped

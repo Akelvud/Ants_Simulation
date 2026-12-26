@@ -14,9 +14,13 @@ public:
 
     void changePheromone(double);
     double getPheromone() const;
+
+    void setHomeSmell(double);
+    double getHomeSmell() const;
 private:
     CellType type_;
     double pheromone_ = 0;
+    double homeSmell_ = 0;
 };
 
 
