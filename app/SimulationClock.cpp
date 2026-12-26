@@ -6,7 +6,7 @@ namespace {
     const double TICKS_PER_SECOND = 60.;
     const double MAX_FRAME_TIME = 0.1; // seconds, prevents a jump after the window was frozen or dragged
 
-    const double SPEEDS[] = {0.25, 0.5, 1., 2., 4., 8.};
+    const double SPEEDS[] = {0.25, 0.5, 1., 2., 4., 8., 16., 32.};
     const int SPEED_COUNT = sizeof(SPEEDS) / sizeof(SPEEDS[0]);
 }
 
